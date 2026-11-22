@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame } from 'lucide-react';
+import { Flame, Smartphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NAV_ITEMS, PAGE_SECTION, SECTION_HOME, TAB_PAGES } from '../utils/routes';
 
@@ -19,7 +19,17 @@ export const Navbar: React.FC = () => {
           <span className="text-base font-semibold text-emerald-400">.</span>
         </a>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <a
+            href="/DevPulse.apk"
+            download="DevPulse.apk"
+            className="flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
+            aria-label="Download Android App APK"
+            title="Download Android App APK"
+          >
+            <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Get App (APK)</span>
+          </a>
           <a
             href={TAB_PAGES.streak}
             className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-200"

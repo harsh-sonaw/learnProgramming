@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0f0c"/>
+      <stop offset="50%" stop-color="#111813"/>
+      <stop offset="100%" stop-color="#060907"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#059669" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.6"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Background squircle -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="url(#borderGrad)" stroke-width="8"/>
+
+  <!-- Code bracket: Left < -->
+  <path d="M 160 180 L 100 256 L 160 332" fill="none" stroke="#6ee7b7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Code bracket: Right > -->
+  <path d="M 352 180 L 412 256 L 352 332" fill="none" stroke="#6ee7b7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Pulse cardiogram / heartbeat line -->
+  <path d="M 176 256 L 210 256 L 232 200 L 260 330 L 286 168 L 308 280 L 324 256 L 336 256" fill="none" stroke="url(#emeraldGrad)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+
+  <!-- Glowing apex dot -->
+  <circle cx="286" cy="168" r="14" fill="#a7f3d0" filter="url(#glow)"/>
+</svg>
