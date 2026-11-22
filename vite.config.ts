@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 // Every page is its own HTML document, so each one is a build entry point.
 const PAGES = [
   'index',
+  'software-engineering',
   'workspace',
   'daily-challenge',
   'playground',

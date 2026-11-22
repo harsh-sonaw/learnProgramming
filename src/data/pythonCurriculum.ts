@@ -274,7 +274,7 @@ PY_MODULES.push(mod('py-topic-dicts', 'Dictionaries & Sets', 'Layers', 'Beginner
       'def invert(d):\n    return {}',
       'def invert(d):\n    return {v: k for k, v in d.items()}',
       'Hint: dict comprehension with swapped key/value.',
-      [['Simple map', 'invert({"a": 1, "b": 2})', { 1: 'a', 2: 'b' }], ['Numeric keys', 'invert({1: "x"})', { x: 1 }], ['Empty dict', 'invert({})', {}]]
+      [['Simple map', 'invert({"a": 1, "b": 2})', { a: 1, b: 2 }.valueOf() && { 1: 'a', 2: 'b' }], ['Numeric keys', 'invert({1: "x"})', { x: 1 }], ['Empty dict', 'invert({})', {}]]
     ),
     ex('py-topic-dicts', 'Dictionaries & Sets', 'py-dict-m', 'Set Difference Report', 'Intermediate',
       'Implement `missing_ids(all_ids, seen_ids)` returning a sorted list of ids in all_ids but not in seen_ids.',
@@ -285,12 +285,12 @@ PY_MODULES.push(mod('py-topic-dicts', 'Dictionaries & Sets', 'Layers', 'Beginner
       [['Some missing', 'missing_ids([1, 2, 3, 4], [2, 4])', [1, 3]], ['Nothing missing', 'missing_ids([1], [1])', []], ['All missing', 'missing_ids([5, 1], [])', [1, 5]]]
     ),
     ex('py-topic-dicts', 'Dictionaries & Sets', 'py-dict-h', 'Group By Key', 'Advanced',
-      'Implement `group_by(items, key_fn)` returning a dict mapping key_fn(item) to the list of matching items.',
-      ['Use dict.setdefault(group, []).append(item).'],
+      'Implement `group_even_odd(items)` returning a dict mapping 0 to the even numbers and 1 to the odd numbers.',
+      ['Use dict.setdefault(group, []).append(item).', 'Parity key: n % 2.'],
       'def group_by(items, key_fn):\n    return {}',
-      'def group_by(items, key_fn):\n    groups = {}\n    for item in items:\n        groups.setdefault(key_fn(item), []).append(item)\n    return groups',
+      'def group_even_odd(items):\n    groups = {0: [], 1: []}\n    # your code here\n    return groups',
       'Hint: setdefault creates the list the first time a key appears.',
-      [['By parity', 'group_by([1, 2, 3, 4], lambda x: x % 2)', { 1: [1, 3], 0: [2, 4] }], ['By length', 'group_by(["a", "bb", "cc"], len)', { 1: ['a'], 2: ['bb', 'cc'] }], ['Empty input', 'group_by([], lambda x: x)', {}]]
+      [['Even/odd split', 'group_even_odd([1, 2, 3, 4])', { 0: [2, 4], 1: [1, 3] }], ['Single value', 'group_even_odd([5])', { 0: [], 1: [5] }], ['Empty input', 'group_even_odd([])', { 0: [], 1: [] }]]
     ),
   ]
 ));

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, BookOpen } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGES, COURSES } from '../data/courses';
+import { GO_NOT_APPLICABLE } from '../data/goCurriculum';
 import { LanguageId, CourseModule, UserProfile } from '../types';
 import { TAB_PAGES } from '../utils/routes';
 import { Button, ButtonLink, Page, PageHeader, Progress, Section } from './ui';
@@ -28,16 +29,27 @@ export const TracksView: React.FC = () => {
     return activeTrack.modules
       .map((module, index) => ({ module, index }))
       .filter(({ module }) => {
-        const level = (module as any).level || module.exercises[0]?.difficulty || 'Beginner';
+        const level = module.difficulty || module.exercises[0]?.difficulty || 'Beginner';
         if (levelFilter !== 'All' && level !== levelFilter) return false;
         if (!q) return true;
         return (
           module.title.toLowerCase().includes(q) ||
           module.description.toLowerCase().includes(q) ||
+          module.explanation?.toLowerCase().includes(q) ||
+          module.keyTakeaways?.some(takeaway => takeaway.toLowerCase().includes(q)) ||
+          module.topicTags?.some(tag => tag.toLowerCase().includes(q)) ||
           module.exercises.some(exercise => exercise.title.toLowerCase().includes(q))
         );
       });
   }, [activeTrack, topicQuery, levelFilter]);
+  const moduleGroups = (['Beginner', 'Intermediate', 'Advanced'] as const)
+    .map(level => ({
+      level,
+      modules: visibleModules.filter(({ module }) =>
+        (module.difficulty || module.exercises[0]?.difficulty || 'Beginner') === level
+      )
+    }))
+    .filter(group => group.modules.length > 0);
 
   return (
     <Page width="wide">
@@ -92,6 +104,22 @@ export const TracksView: React.FC = () => {
               </span>
             </div>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">{activeTrack.description}</p>
+
+            {currentTrackId === 'go' && (
+              <aside aria-label="Go language notes" className="mt-4 rounded-lg border border-slate-800 bg-slate-900/40 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-300">Go language notes</h3>
+                <ul className="mt-2 space-y-1">
+                  {GO_NOT_APPLICABLE.map(item => (
+                    <li key={item.topic} className="text-xs leading-5 text-slate-400">
+                      <span className="font-medium text-slate-300">{item.topic}:</span> {item.reason}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs leading-5 text-amber-300/80">
+                  The in-browser runner transpiles a supported Go subset for deterministic tests; it is not the Go compiler, and concurrency challenges model behavior without launching goroutines.
+                </p>
+              </aside>
+            )}
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-800 bg-slate-900/40 p-4">
               <div className="min-w-[12rem] flex-1">
@@ -159,16 +187,26 @@ export const TracksView: React.FC = () => {
               </p>
             )}
 
-            {visibleModules.map(({ module, index: moduleIndex }) => (
-              <ModuleBlock
-                key={module.id}
-                module={module}
-                moduleIndex={moduleIndex}
-                user={user}
-                selectExercise={selectExercise}
-                open={openLessonId === module.id}
-                onToggle={() => setOpenLessonId(openLessonId === module.id ? null : module.id)}
-              />
+            {moduleGroups.map(group => (
+              <section key={group.level} aria-labelledby={`topics-${group.level.toLowerCase()}`} className="mt-7">
+                <h3 id={`topics-${group.level.toLowerCase()}`} className="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  {group.level}
+                </h3>
+                <div className="divide-y divide-slate-800/70">
+                  {group.modules.map(({ module, index: moduleIndex }) => (
+                    <ModuleBlock
+                      key={module.id}
+                      module={module}
+                      modules={activeTrack.modules}
+                      moduleIndex={moduleIndex}
+                      user={user}
+                      selectExercise={selectExercise}
+                      open={openLessonId === module.id}
+                      onToggle={() => setOpenLessonId(openLessonId === module.id ? null : module.id)}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </section>
         </div>
@@ -179,14 +217,17 @@ export const TracksView: React.FC = () => {
 
 const ModuleBlock: React.FC<{
   module: CourseModule & { level?: string; lessonNotes?: string[] };
+  modules: CourseModule[];
   moduleIndex: number;
   user: UserProfile;
   selectExercise: (id: string) => void;
   open: boolean;
   onToggle: () => void;
-}> = ({ module, moduleIndex, user, selectExercise, open, onToggle }) => {
+}> = ({ module, modules, moduleIndex, user, selectExercise, open, onToggle }) => {
   const level: string = module.level || module.exercises[0]?.difficulty || 'Beginner';
   const levelClass = LEVEL_CLASS[level] || LEVEL_CLASS.Beginner;
+  const solvedCount = module.exercises.filter(exercise => user.solvedExercises[exercise.id]).length;
+  const nextModule = modules.find(candidate => candidate.id === module.nextTopicId);
   return (
   <section key={module.id} aria-labelledby={`${module.id}-heading`} className="pt-6">
                 <div className="mb-3 flex items-start justify-between gap-4">
@@ -200,8 +241,16 @@ const ModuleBlock: React.FC<{
                           {module.title}
                         </h3>
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${levelClass}`}>{level}</span>
+                        {module.estimatedMinutes && (
+                          <span className="text-[10px] text-slate-500">{module.estimatedMinutes} min</span>
+                        )}
                       </div>
                       <p className="mt-1 text-xs leading-5 text-slate-500">{module.description}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {solvedCount} / {module.exercises.length} challenges · {module.exercises.length
+                          ? Math.round((solvedCount / module.exercises.length) * 100)
+                          : 0}% complete
+                      </p>
                     </div>
                   </div>
                   <span className="shrink-0 font-mono text-xs text-slate-600">
@@ -249,16 +298,43 @@ const ModuleBlock: React.FC<{
                 <button
                   onClick={onToggle}
                   aria-expanded={open}
-                  className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-emerald-400"
+                  className="mt-3 flex items-center gap-2 rounded-md p-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-900 hover:text-emerald-400"
                 >
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
                   {open ? 'Hide lesson notes' : 'Lesson notes & key takeaways'}
                 </button>
                 {open && (
-                  <div className="mt-2 space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-                    {(module.lessonNotes || []).map((note: string, i: number) => (
+                  <div className="mt-3 space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-5">
+                    {module.explanation && (
+                      <p className="text-xs leading-6 text-slate-300">{module.explanation}</p>
+                    )}
+                    {module.lessonExample && (
+                      <pre className="overflow-x-auto rounded bg-slate-900 p-3 text-xs text-emerald-200">
+                        <code>{module.lessonExample}</code>
+                      </pre>
+                    )}
+                    {(module.keyTakeaways || module.lessonNotes || []).map((note: string, i: number) => (
                       <p key={i} className="text-xs leading-6 text-slate-300">{note}</p>
                     ))}
+                    {!!module.prerequisites?.length && (
+                      <p className="text-xs text-slate-500">
+                        Prerequisites: {module.prerequisites.map(id => modules.find(item => item.id === id)?.title || id).join(', ')}
+                      </p>
+                    )}
+                    {module.quiz && (
+                      <div className="rounded border border-slate-800 p-3 text-xs">
+                        <p className="font-medium text-slate-200">Quick check: {module.quiz.question}</p>
+                        <p className="mt-1 leading-5 text-slate-400">{module.quiz.answer}</p>
+                      </div>
+                    )}
+                    {nextModule?.exercises[0] && (
+                      <button
+                        onClick={() => selectExercise(nextModule.exercises[0].id)}
+                        className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                      >
+                        Next topic: {nextModule.title} <span aria-hidden="true">→</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </section>

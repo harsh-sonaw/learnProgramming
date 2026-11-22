@@ -10,5 +10,6 @@ coverage/
 
 # Local tooling & debug screenshots
 .agents/
+.claude/
 .wrangler/
 cloudflare-*.png

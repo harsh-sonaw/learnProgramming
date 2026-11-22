@@ -8,6 +8,7 @@ import { LanguageId } from '../types';
  */
 export type NavigationTab =
   | 'tracks'
+  | 'softwareEngineering'
   | 'workspace'
   | 'daily'
   | 'sandbox'
@@ -23,6 +24,7 @@ export type NavigationTab =
 
 export const TAB_PAGES: Record<NavigationTab, string> = {
   tracks: '/',
+  softwareEngineering: '/software-engineering',
   workspace: '/workspace',
   daily: '/daily-challenge',
   sandbox: '/playground',
@@ -39,8 +41,9 @@ export const TAB_PAGES: Record<NavigationTab, string> = {
 
 /** Which top-level nav item each page belongs to. */
 export const PAGE_SECTION: Record<NavigationTab, string> = {
-  tracks: 'Learn',
-  workspace: 'Learn',
+  tracks: 'LearnProgramming',
+  softwareEngineering: 'Software Engineering',
+  workspace: 'LearnProgramming',
   daily: 'Compete',
   leaderboards: 'Compete',
   sandbox: 'Practice',
@@ -55,10 +58,11 @@ export const PAGE_SECTION: Record<NavigationTab, string> = {
 };
 
 /** Top navigation, in display order. */
-export const NAV_ITEMS = ['Learn', 'Practice', 'Compete', 'Community', 'Profile'] as const;
+export const NAV_ITEMS = ['LearnProgramming', 'Software Engineering', 'Practice', 'Compete', 'Community', 'Profile'] as const;
 
 export const SECTION_HOME: Record<(typeof NAV_ITEMS)[number], string> = {
-  Learn: '/',
+  LearnProgramming: '/',
+  'Software Engineering': '/software-engineering',
   Practice: '/playground',
   Compete: '/leaderboard',
   Community: '/community',

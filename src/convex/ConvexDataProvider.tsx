@@ -8,8 +8,11 @@ import type { UserProfile, ForumPost, LanguageId } from '../types';
  * Convex-backed sync. Only reachable through `mountCloud`, which is imported
  * dynamically and only when VITE_CONVEX_URL is configured.
  */
-export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const data = useQuery(api.app.load, {});
+export const ConvexDataProvider: React.FC<{ children: React.ReactNode; browserSyncId: string }> = ({
+  children,
+  browserSyncId,
+}) => {
+  const data = useQuery(api.app.load, { browserSyncId });
   const initializeMutation = useMutation(api.app.initialize);
   const saveProfileMutation = useMutation(api.app.saveProfile);
   const saveForumPostsMutation = useMutation(api.app.saveForumPosts);
@@ -20,15 +23,18 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     () => ({
       enabled: true,
       data,
-      initialize: initialData => initializeMutation(initialData),
-      saveProfile: (profile: UserProfile) => saveProfileMutation({ value: profile }),
-      saveForumPosts: (forumPosts: ForumPost[]) => saveForumPostsMutation({ value: forumPosts }),
-      saveSandboxCode: (sandboxCode: SandboxCode) => saveSandboxCodeMutation({ value: sandboxCode }),
+      initialize: initialData => initializeMutation({ ...initialData, browserSyncId }),
+      saveProfile: (profile: UserProfile) => saveProfileMutation({ browserSyncId, value: profile }),
+      saveForumPosts: (forumPosts: ForumPost[]) =>
+        saveForumPostsMutation({ browserSyncId, value: forumPosts }),
+      saveSandboxCode: (sandboxCode: SandboxCode) =>
+        saveSandboxCodeMutation({ browserSyncId, value: sandboxCode }),
       saveSandboxLanguage: (sandboxLanguage: LanguageId) =>
-        saveSandboxLanguageMutation({ value: sandboxLanguage }),
+        saveSandboxLanguageMutation({ browserSyncId, value: sandboxLanguage }),
     }),
     [
       data,
+      browserSyncId,
       initializeMutation,
       saveProfileMutation,
       saveForumPostsMutation,

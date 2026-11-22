@@ -1,6 +1,10 @@
 import { LanguageInfo, LanguageTrack, Exercise } from '../types';
 import { DAILY_CHALLENGES } from './challenges';
+import { GO_EXTRA_MODULES } from './goCurriculum';
 import { PYTHON_EXTRA_MODULES } from './pythonCurriculum';
+import { JS_EXTRA_MODULES } from './jsCurriculum';
+import { TYPESCRIPT_EXTRA_MODULES } from './typescriptCurriculum';
+import { JAVA_EXTRA_MODULES } from './javaCurriculum';
 
 export const LANGUAGES: LanguageInfo[] = [
   {
@@ -23,7 +27,7 @@ export const LANGUAGES: LanguageInfo[] = [
     accentColor: 'text-yellow-400',
     description: 'The ubiquitous language of the web. Learn modern ES6+, async programming, and closures.',
     popularFor: 'Full-stack Web & Browser Apps',
-    totalExercises: 6
+    totalExercises: 48
   },
   {
     id: 'typescript',
@@ -37,14 +41,14 @@ export const LANGUAGES: LanguageInfo[] = [
     totalExercises: 4
   },
   {
-    id: 'go',
-    name: 'Go (Golang)',
-    shortName: 'GO',
-    icon: 'Cpu',
-    color: 'from-cyan-400 to-teal-500',
-    accentColor: 'text-cyan-400',
-    description: 'Built for speed, massive concurrency, cloud infrastructure, and distributed systems.',
-    popularFor: 'Cloud Native & Microservices',
+    id: 'java',
+    name: 'Java',
+    shortName: 'JAVA',
+    icon: 'Coffee',
+    color: 'from-orange-400 to-red-600',
+    accentColor: 'text-orange-400',
+    description: 'A robust, object-oriented language widely used for enterprise applications and Android.',
+    popularFor: 'Enterprise Backends & Android',
     totalExercises: 3
   },
   {
@@ -475,6 +479,15 @@ export const COURSES: Record<string, LanguageTrack> = {
                 expectedOutputDescription: '[]',
                 testFunctionCall: 'chunkArray([], 3)',
                 expectedValue: []
+              },
+              {
+                id: 'tc-js1-4',
+                description: 'Hidden: preserves order across uneven chunks',
+                inputDescription: '([5, 1, 4], 2)',
+                expectedOutputDescription: '[[5, 1], [4]]',
+                testFunctionCall: 'chunkArray([5, 1, 4], 2)',
+                expectedValue: [[5, 1], [4]],
+                isHidden: true
               }
             ]
           },
@@ -536,6 +549,15 @@ export const COURSES: Record<string, LanguageTrack> = {
                 expectedOutputDescription: 'Calculated separately',
                 testFunctionCall: '(() => { const m = memoize((a, b) => a * 10 + b); return [m(2, 3), m(3, 2), m(2, 3)]; })()',
                 expectedValue: [23, 32, 23]
+              },
+              {
+                id: 'tc-js2-3',
+                description: 'Hidden: caches zero-valued results',
+                inputDescription: 'memoize(() => 0) called twice',
+                expectedOutputDescription: 'The wrapped function runs once',
+                testFunctionCall: '(() => { let calls = 0; const m = memoize(() => { calls++; return 0; }); m(); m(); return calls; })()',
+                expectedValue: 1,
+                isHidden: true
               }
             ]
           },
@@ -587,6 +609,15 @@ export const COURSES: Record<string, LanguageTrack> = {
                 expectedOutputDescription: 'Original preserved',
                 testFunctionCall: '(() => { const orig = { name: "Dev", skills: ["js", "ts"] }; const copy = deepClone(orig); copy.skills.push("python"); return { origSkills: orig.skills.length, copySkills: copy.skills.length }; })()',
                 expectedValue: { origSkills: 2, copySkills: 3 }
+              },
+              {
+                id: 'tc-js3-2',
+                description: 'Hidden: clones array elements recursively',
+                inputDescription: 'Nested object in an array',
+                expectedOutputDescription: 'The clone changes without changing the source',
+                testFunctionCall: '(() => { const original = [{ value: 1 }]; const copy = deepClone(original); copy[0].value = 9; return original[0].value; })()',
+                expectedValue: 1,
+                isHidden: true
               }
             ]
           }
@@ -681,6 +712,15 @@ function calculateArea(shape: any): number {
                 expectedOutputDescription: '28.27',
                 testFunctionCall: 'calculateArea({ kind: "circle", radius: 3 })',
                 expectedValue: 28.27
+              },
+              {
+                id: 'tc-ts1-4',
+                description: 'Hidden: zero radius',
+                inputDescription: '{ kind: "circle", radius: 0 }',
+                expectedOutputDescription: '0',
+                testFunctionCall: 'calculateArea({ kind: "circle", radius: 0 })',
+                expectedValue: 0,
+                isHidden: true
               }
             ]
           },
@@ -728,12 +768,86 @@ function calculateArea(shape: any): number {
                 expectedOutputDescription: '{ name: "Alex", xp: 1200 }',
                 testFunctionCall: 'pickKeys({ name: "Alex", role: "Dev", xp: 1200 }, ["name", "xp"])',
                 expectedValue: { name: 'Alex', xp: 1200 }
+              },
+              {
+                id: 'tc-ts2-2',
+                description: 'Hidden: empty key list',
+                inputDescription: 'pickKeys({ a: 1 }, [])',
+                expectedOutputDescription: '{}',
+                testFunctionCall: 'pickKeys({ a: 1 }, [])',
+                expectedValue: {},
+                isHidden: true
+              }
+            ]
+          },
+          {
+            id: 'ts-ex-3',
+            trackId: 'typescript',
+            moduleId: 'ts-mod-1',
+            moduleTitle: 'Generics & Discriminated Unions',
+            title: 'Format a Typed Result',
+            difficulty: 'Advanced',
+            xpReward: 75,
+            description: 'Implement `formatResult` for a discriminated union of success and failure results.',
+            instructions: [
+              'Inspect the `ok` discriminant.',
+              'Return the success value or error message with its matching prefix.'
+            ],
+            examples: [
+              { input: '{ ok: true, value: "saved" }', output: '"Success: saved"' }
+            ],
+            starterCode: `type Result = { ok: true; value: string } | { ok: false; error: string };
+function formatResult(result: Result): string {
+  return "";
+}
+`,
+            solutionCode: `type Result = { ok: true; value: string } | { ok: false; error: string };
+function formatResult(result: Result): string {
+  return result.ok ? \`Success: \${result.value}\` : \`Error: \${result.error}\`;
+}
+`,
+            hints: ['The `ok` literal property narrows the union to its corresponding variant.'],
+            testCases: [
+              {
+                id: 'tc-ts3-1',
+                description: 'Formats success result',
+                inputDescription: '{ ok: true, value: "saved" }',
+                expectedOutputDescription: 'Success: saved',
+                testFunctionCall: 'formatResult({ ok: true, value: "saved" })',
+                expectedValue: 'Success: saved'
+              },
+              {
+                id: 'tc-ts3-2',
+                description: 'Formats error result',
+                inputDescription: '{ ok: false, error: "offline" }',
+                expectedOutputDescription: 'Error: offline',
+                testFunctionCall: 'formatResult({ ok: false, error: "offline" })',
+                expectedValue: 'Error: offline'
+              },
+              {
+                id: 'tc-ts3-3',
+                description: 'Hidden: preserves empty success value',
+                inputDescription: '{ ok: true, value: "" }',
+                expectedOutputDescription: 'Success: ',
+                testFunctionCall: 'formatResult({ ok: true, value: "" })',
+                expectedValue: 'Success: ',
+                isHidden: true
               }
             ]
           }
         ]
       }
     ]
+  },
+  java: {
+    id: 'java',
+    name: 'Java',
+    tagline: 'Reliable object-oriented applications',
+    description: 'Learn Java fundamentals and build a foundation for backend and Android development.',
+    icon: 'Coffee',
+    badge: 'Java Developer',
+    color: 'orange',
+    modules: JAVA_EXTRA_MODULES
   },
   go: {
     id: 'go',
@@ -810,7 +924,56 @@ func RemoveDuplicates(numbers []int) []int {
                 expectedOutputDescription: '[9]',
                 testFunctionCall: 'RemoveDuplicates([9, 9, 9, 9])',
                 expectedValue: [9]
+              },
+              {
+                id: 'tc-go1-3',
+                description: 'Keeps distinct negative and positive values',
+                inputDescription: '[-2, -2, 0, 3]',
+                expectedOutputDescription: '[-2, 0, 3]',
+                testFunctionCall: 'RemoveDuplicates([-2, -2, 0, 3])',
+                expectedValue: [-2, 0, 3],
+                isHidden: true
               }
+            ]
+          },
+          {
+            id: 'go-ex-2',
+            trackId: 'go',
+            moduleId: 'go-mod-1',
+            moduleTitle: 'Slices & Data Structures',
+            title: 'Slice Total',
+            difficulty: 'Beginner',
+            xpReward: 35,
+            description: 'Implement `SumValues(values)` to return the sum of an integer slice.',
+            instructions: ['Start the total at zero.', 'Visit each value with `range` and add it to the total.', 'Return zero for an empty slice.'],
+            examples: [{ input: '[1, 2, 3]', output: '6' }],
+            starterCode: 'package main\n\nfunc SumValues(values []int) int {\n\treturn 0\n}\n',
+            solutionCode: 'package main\n\nfunc SumValues(values []int) int {\n\ttotal := 0\n\tfor _, value := range values {\n\t\ttotal += value\n\t}\n\treturn total\n}\n',
+            hints: ['A Go `for range` loop can visit each slice value.'],
+            testCases: [
+              { id: 'tc-go2-1', description: 'Sums positive values', inputDescription: '[1, 2, 3]', expectedOutputDescription: '6', testFunctionCall: 'SumValues([1, 2, 3])', expectedValue: 6 },
+              { id: 'tc-go2-2', description: 'Empty slice has zero sum', inputDescription: '[]', expectedOutputDescription: '0', testFunctionCall: 'SumValues([])', expectedValue: 0 },
+              { id: 'tc-go2-3', description: 'Handles negative values', inputDescription: '[-2, 5]', expectedOutputDescription: '3', testFunctionCall: 'SumValues([-2, 5])', expectedValue: 3, isHidden: true }
+            ]
+          },
+          {
+            id: 'go-ex-3',
+            trackId: 'go',
+            moduleId: 'go-mod-1',
+            moduleTitle: 'Slices & Data Structures',
+            title: 'Slice Membership',
+            difficulty: 'Intermediate',
+            xpReward: 55,
+            description: 'Implement `ContainsValue(values, target)` to report whether the target occurs in the slice.',
+            instructions: ['Iterate through the slice.', 'Return true as soon as the target is found.', 'Return false when the scan finishes.'],
+            examples: [{ input: '[2, 4, 6], target 4', output: 'true' }],
+            starterCode: 'package main\n\nfunc ContainsValue(values []int, target int) bool {\n\treturn false\n}\n',
+            solutionCode: 'package main\n\nfunc ContainsValue(values []int, target int) bool {\n\tfor _, value := range values {\n\t\tif value == target {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n',
+            hints: ['The empty slice naturally returns false because no values match.'],
+            testCases: [
+              { id: 'tc-go3-1', description: 'Finds a present value', inputDescription: '[2, 4, 6], target 4', expectedOutputDescription: 'true', testFunctionCall: 'ContainsValue([2, 4, 6], 4)', expectedValue: true },
+              { id: 'tc-go3-2', description: 'Rejects an absent value', inputDescription: '[2, 4, 6], target 5', expectedOutputDescription: 'false', testFunctionCall: 'ContainsValue([2, 4, 6], 5)', expectedValue: false },
+              { id: 'tc-go3-3', description: 'Empty slice contains nothing', inputDescription: '[], target 1', expectedOutputDescription: 'false', testFunctionCall: 'ContainsValue([], 1)', expectedValue: false, isHidden: true }
             ]
           }
         ]
@@ -973,14 +1136,86 @@ GROUP BY customer_name;
   }
 };
 
-// Python track gains the full data-driven curriculum modules from pythonCurriculum.ts
+// Python and JS tracks gain the full data-driven curriculum modules.
 // Must run before ALL_EXERCISES is derived, or those exercises are not findable.
 COURSES.python.modules.push(...PYTHON_EXTRA_MODULES);
+COURSES.javascript.modules.push(...JS_EXTRA_MODULES);
+COURSES.typescript.modules.push(...TYPESCRIPT_EXTRA_MODULES);
+COURSES.go.modules.push(...GO_EXTRA_MODULES);
 
-// Keep LanguageInfo.totalExercises accurate for the Python card
-const pyTotal = COURSES.python.modules.reduce((n, m) => n + m.exercises.length, 0);
-const pyLang = LANGUAGES.find(l => l.id === 'python');
-if (pyLang) pyLang.totalExercises = pyTotal;
+COURSES.go.modules.forEach((module, index, modules) => {
+  const firstExercise = module.exercises[0];
+  module.difficulty = module.difficulty || firstExercise?.difficulty || 'Beginner';
+  module.estimatedMinutes = module.estimatedMinutes || 20;
+  module.explanation = module.explanation || module.description;
+  module.lessonExample = module.lessonExample || firstExercise?.solutionCode;
+  module.keyTakeaways = module.keyTakeaways || module.exercises
+    .flatMap(exercise => exercise.instructions)
+    .slice(0, 4);
+  module.quiz = module.quiz || (firstExercise
+    ? {
+        question: `What is the first step in ${firstExercise.title}?`,
+        answer: firstExercise.instructions[0] || firstExercise.description
+      }
+    : undefined);
+  module.topicTags = module.topicTags || module.title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  module.prerequisites = index > 0 ? [modules[index - 1].id] : [];
+  module.nextTopicId = modules[index + 1]?.id;
+});
+
+// Give the JavaScript track consistent lesson metadata, including its legacy module.
+COURSES.javascript.modules.forEach((module, index, modules) => {
+  const firstExercise = module.exercises[0];
+  module.difficulty = module.difficulty || firstExercise?.difficulty || 'Beginner';
+  module.estimatedMinutes = module.estimatedMinutes || 20;
+  module.explanation = module.explanation || module.description;
+  module.lessonExample = module.lessonExample || (firstExercise?.examples[0]
+    ? `${firstExercise.examples[0].input} => ${firstExercise.examples[0].output}`
+    : undefined);
+  module.keyTakeaways = module.keyTakeaways || module.exercises
+    .flatMap(exercise => exercise.instructions)
+    .slice(0, 4);
+  module.quiz = module.quiz || (firstExercise
+    ? {
+        question: `What is the first step in ${firstExercise.title}?`,
+        answer: firstExercise.instructions[0] || firstExercise.description
+      }
+    : undefined);
+  module.topicTags = module.topicTags || module.title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  module.prerequisites = index > 0 ? [modules[index - 1].id] : [];
+  module.nextTopicId = modules[index + 1]?.id;
+});
+
+// Keep the TypeScript curriculum connected, including the original exercises.
+COURSES.typescript.modules.forEach((module, index, modules) => {
+  const firstExercise = module.exercises[0];
+  module.difficulty = module.difficulty || firstExercise?.difficulty || 'Beginner';
+  module.estimatedMinutes = module.estimatedMinutes || 20;
+  module.explanation = module.explanation || module.description;
+  module.lessonExample = module.lessonExample || (firstExercise?.examples[0]
+    ? `${firstExercise.examples[0].input} => ${firstExercise.examples[0].output}`
+    : undefined);
+  module.keyTakeaways = module.keyTakeaways || module.exercises
+    .flatMap(exercise => exercise.instructions)
+    .slice(0, 4);
+  module.quiz = module.quiz || (firstExercise
+    ? {
+        question: `What is the first step in ${firstExercise.title}?`,
+        answer: firstExercise.instructions[0] || firstExercise.description
+      }
+    : undefined);
+  module.topicTags = module.topicTags || module.title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  module.prerequisites = index > 0 ? [modules[index - 1].id] : [];
+  module.nextTopicId = modules[index + 1]?.id;
+});
+
+// Keep the language cards in sync with their data-driven course contents.
+LANGUAGES.forEach(language => {
+  language.totalExercises = COURSES[language.id].modules.reduce(
+    (total, module) => total + module.exercises.length,
+    0
+  );
+});
 
 export const ALL_EXERCISES: Exercise[] = Object.values(COURSES).flatMap(course =>
   course.modules.flatMap(m => m.exercises)

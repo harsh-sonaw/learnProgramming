@@ -1,4 +1,4 @@
-export type LanguageId = 'python' | 'javascript' | 'typescript' | 'go' | 'sql';
+export type LanguageId = 'python' | 'javascript' | 'typescript' | 'go' | 'java' | 'sql';
 
 export interface LanguageInfo {
   id: LanguageId;

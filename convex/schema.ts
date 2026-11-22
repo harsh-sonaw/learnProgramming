@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 
 export default defineSchema({
   appData: defineTable({
+    browserSyncId: v.optional(v.string()),
     key: v.union(
       v.literal('profile'),
       v.literal('forumPosts'),
@@ -10,5 +11,7 @@ export default defineSchema({
       v.literal('sandboxLanguage')
     ),
     value: v.any(),
-  }).index('by_key', ['key']),
+  })
+    .index('by_key', ['key'])
+    .index('by_browser_key', ['browserSyncId', 'key']),
 });

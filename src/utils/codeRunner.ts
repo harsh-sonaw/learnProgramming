@@ -1,4 +1,8 @@
 import { TestCase, TestExecutionResult, RunResults, LanguageId } from '../types';
+import { compilePython, PySyntaxError } from './pythonCompiler';
+import { compileJava } from './javaCompiler';
+import { PY_PRELUDE } from './pythonRuntime';
+import { goTestCallToJavaScript, goToJavaScript } from './goCompiler';
 
 /**
  * Deep equality checker for test assertion
@@ -458,16 +462,62 @@ export async function runCode(
 
   // General Programming Languages (JS, TS, Python, Go)
   let executableCode = userCode;
+  let executableTestCases = testCases;
 
   if (language === 'typescript') {
-    // Strip simple TS types (e.g. : string, : number, : any, interface X {}, type Y =)
-    executableCode = userCode
-      .replace(/:\s*[A-Z][a-zA-Z0-9_<>[\]|&, ]*(?=[,) =])/g, '')
-      .replace(/interface\s+[a-zA-Z0-9_]+\s*\{[\s\S]*?\}/g, '')
-      .replace(/type\s+[a-zA-Z0-9_]+\s*=\s*[\s\S]*?;/g, '');
+    try {
+      const { transform } = await import('sucrase');
+      executableCode = transform(userCode, {
+        transforms: ['typescript'],
+        filePath: 'lesson.ts'
+      }).code;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        success: false,
+        allPassed: false,
+        passedTests: 0,
+        totalTests: testCases.length,
+        results: [],
+        consoleOutput: [`TypeScript transpilation failed: ${message}`],
+        executionTimeMs: Math.round(performance.now() - startTime),
+        error: message
+      };
+    }
   } else if (language === 'python') {
     try {
-      executableCode = pythonToJs(userCode);
+      // The real Python->JS compiler handles comprehensions, closures, f-strings, etc.
+      // Top-level compiled functions are exposed on globalThis so the eval'd
+      // testFunctionCall expressions can find them.
+      const compiled = compilePython(userCode);
+      // Convert plain-object test arguments (e.g. Python dict literals in test
+      // calls) into the Map-based dicts the Python runtime understands.
+      const plainToPy = function toPy(v: any): any {
+        if (Array.isArray(v)) return v.map(toPy);
+        if (v && typeof v === 'object' && !(v instanceof Map) && !(v instanceof Set)) {
+          const m = new Map();
+          for (const [k, val] of Object.entries(v)) m.set(k, toPy(val));
+          return m;
+        }
+        return v;
+      };
+      for (const tc of testCases) {
+        if (tc.testFunctionCall) {
+          // Only convert simple JSON-ish dict literals, not lambda-bearing calls.
+          if (!tc.testFunctionCall.includes('lambda')) {
+            tc.testFunctionCall = tc.testFunctionCall.replace(/\{[^{}]*\}/g, (m: string) => {
+              try { return '__plainToPy(' + JSON.stringify(JSON.parse(m)) + ')'; } catch { return m; }
+            });
+          }
+        }
+      }
+      const fnNames = [...compiled.matchAll(/^function ([A-Za-z_$][\w$]*)\(/gm)].map(m => m[1]);
+      executableCode =
+        'var __plainToPy = ' + plainToPy.toString() + ';\n' +
+        'var __exportScope = (typeof globalThis !== "undefined" ? globalThis : window);\n' +
+        PY_PRELUDE + '\n;(function(){\n' + compiled + '\n' +
+        fnNames.map(n => `__exportScope.${n} = ${n};`).join('\n') +
+        '\n})();';
     } catch (e: any) {
       return {
         success: false,
@@ -480,21 +530,33 @@ export async function runCode(
         error: e.message
       };
     }
+  } else if (language === 'java') {
+    const compiled = compileJava(userCode);
+    executableCode = 'var __exportScope = (typeof globalThis !== "undefined" ? globalThis : window);\n' +
+      compiled + '\n' +
+      '__exportScope.main = main;';
   } else if (language === 'go') {
-    // Go simulation: convert func Name(params) type { ... } to JS function
-    executableCode = userCode
-      .replace(/package\s+[a-zA-Z0-9_]+/g, '')
-      .replace(/import\s+\([\s\S]*?\)/g, '')
-      .replace(/import\s+"[a-zA-Z0-9_/]+"/g, '')
-      .replace(/func\s+([a-zA-Z0-9_]+)\s*\((.*?)\)\s*([a-zA-Z0-9_\[\]*]+)?\s*\{/g, 'function $1($2) {')
-      .replace(/fmt\.Println\((.*?)\)/g, 'console.log($1)')
-      .replace(/fmt\.Printf\((.*?)\)/g, 'console.log($1)')
-      .replace(/var\s+([a-zA-Z0-9_]+)\s+[a-zA-Z0-9_\[\]*]+\s*=/g, 'let $1 =')
-      .replace(/([a-zA-Z0-9_]+)\s*:=\s*/g, 'let $1 = ')
-      .replace(/len\((.*?)\)/g, '($1).length')
-      .replace(/append\(([a-zA-Z0-9_]+),\s*(.*?)\)/g, '[...$1, $2]');
+    executableCode = `function strconvItoa(value) { return String(value); }\n${goToJavaScript(userCode)}`;
+    executableTestCases = testCases.map(testCase => ({
+      ...testCase,
+      testFunctionCall: testCase.testFunctionCall
+        ? goTestCallToJavaScript(testCase.testFunctionCall)
+        : undefined
+    }));
   }
 
+  // Results that come back as Python Map dicts are converted to plain
+  // objects so deepEqual against JSON-style expected values works.
+  const mapToPlain = function fromPy(v: any): any {
+    if (v instanceof Map) {
+      const o: any = {};
+      for (const [k, val] of v) o[String(k)] = fromPy(val);
+      return o;
+    }
+    if (Array.isArray(v)) return v.map(fromPy);
+    if (v instanceof Set) return Array.from(v, fromPy);
+    return v;
+  };
   const results: TestExecutionResult[] = [];
   let passedCount = 0;
 
@@ -502,10 +564,11 @@ export async function runCode(
     // Build sandbox function scope
     // We execute userCode and then evaluate each test case
     const testRunnerScript = `
+      return (async () => {
       ${executableCode}
 
       const __outputs = [];
-      const __tests = ${JSON.stringify(testCases)};
+      const __tests = ${JSON.stringify(executableTestCases)};
 
       for (let i = 0; i < __tests.length; i++) {
         const test = __tests[i];
@@ -516,10 +579,10 @@ export async function runCode(
         try {
           if (test.testFunctionCall) {
             // e.g. "twoSum([2,7,11,15], 9)"
-            actual = eval(test.testFunctionCall);
+            actual = await eval(test.testFunctionCall);
           } else if ('${exerciseTargetFnName || ''}') {
             const fn = eval('${exerciseTargetFnName || ''}');
-            actual = typeof fn === 'function' ? fn(...(Array.isArray(test.input) ? test.input : [test.input])) : undefined;
+            actual = typeof fn === 'function' ? await fn(...(Array.isArray(test.input) ? test.input : [test.input])) : undefined;
           }
         } catch (e) {
           err = e.message || String(e);
@@ -536,17 +599,19 @@ export async function runCode(
       }
 
       return __outputs;
+      })();
     `;
 
     // Execute safely
     // eslint-disable-next-line no-new-func
     const runSandbox = new Function('console', 'performance', testRunnerScript);
-    const testOutputs: any[] = runSandbox(customConsole, performance);
+    const testOutputs: any[] = await runSandbox(customConsole, performance);
 
     for (let i = 0; i < testCases.length; i++) {
       const tc = testCases[i];
       const out = testOutputs[i] || {};
-      const passed = !out.error && deepEqual(out.actual, tc.expectedValue);
+      const normalized = language === 'python' ? mapToPlain(out.actual) : out.actual;
+      const passed = !out.error && deepEqual(normalized, tc.expectedValue);
 
       if (passed) passedCount++;
 
@@ -554,7 +619,7 @@ export async function runCode(
         testId: tc.id,
         description: tc.description,
         passed,
-        actual: out.actual !== undefined ? out.actual : (out.error ? `Error: ${out.error}` : 'undefined'),
+        actual: normalized !== undefined ? normalized : (out.error ? `Error: ${out.error}` : 'undefined'),
         expected: tc.expectedValue,
         error: out.error,
         executionTimeMs: out.timeMs || 1

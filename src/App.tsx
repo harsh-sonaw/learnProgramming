@@ -3,6 +3,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import type { NavigationTab } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { TracksView } from './components/TracksView';
+import { SoftwareEngineeringView } from './components/SoftwareEngineeringView';
 import { CodingWorkspace } from './components/CodingWorkspace';
 import { DailyChallengeView } from './components/DailyChallengeView';
 import { CodeSandboxView } from './components/CodeSandboxView';
@@ -20,6 +21,7 @@ import { NotificationModals } from './components/NotificationModals';
 /** One document per page; this maps the page id to its view. */
 const PAGE_VIEWS: Record<NavigationTab, React.ComponentType> = {
   tracks: TracksView,
+  softwareEngineering: SoftwareEngineeringView,
   workspace: CodingWorkspace,
   daily: DailyChallengeView,
   sandbox: CodeSandboxView,
@@ -34,14 +36,14 @@ const PAGE_VIEWS: Record<NavigationTab, React.ComponentType> = {
   streak: StreakView,
 };
 
-const AppContent: React.FC = () => {
+const AppContent: React.FC<{ cloudWarning?: string }> = ({ cloudWarning }) => {
   const { activeTab, cloudSyncEnabled, syncError, retryCloudSync } = useApp();
   const Page = PAGE_VIEWS[activeTab];
   const isWorkspace = activeTab === 'workspace';
 
   return (
     <div
-      className={`flex flex-col bg-slate-950 font-sans text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200 ${
+      className={`flex w-full flex-col overflow-x-clip bg-slate-950 font-sans text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200 ${
         isWorkspace ? 'min-h-screen lg:h-dvh lg:overflow-hidden' : 'min-h-screen'
       }`}
     >
@@ -58,7 +60,7 @@ const AppContent: React.FC = () => {
           role="status"
           className="border-b border-amber-500/30 bg-amber-950/40 px-4 py-2 text-sm text-amber-200"
         >
-          Convex is not configured in this build; your data is saved only in this browser.
+          {cloudWarning || 'Convex is not configured in this build; your data is saved only in this browser.'}
         </div>
       )}
 
@@ -91,10 +93,10 @@ const AppContent: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({ cloudWarning }: { cloudWarning?: string } = {}) {
   return (
     <AppProvider>
-      <AppContent />
+      <AppContent cloudWarning={cloudWarning} />
     </AppProvider>
   );
 }

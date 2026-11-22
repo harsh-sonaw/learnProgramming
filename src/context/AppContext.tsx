@@ -122,6 +122,12 @@ const coder: DeveloperMetric = {
 console.log('Developer profile:', coder.name);
 console.log('Current streak:', coder.streakDays, 'days unbroken!');
 `,
+  java: `public class Solution {
+  public static void main(String[] args) {
+    System.out.println("Hello from the Java playground!");
+  }
+}
+`,
   go: `// DevPulse Go Playground (Simulation)
 package main
 

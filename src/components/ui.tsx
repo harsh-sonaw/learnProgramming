@@ -17,7 +17,7 @@ export const Page: React.FC<{
   width?: keyof typeof WIDTHS;
   className?: string;
 }> = ({ children, width = 'default', className = '' }) => (
-  <div className={`mx-auto w-full ${WIDTHS[width]} px-5 py-10 sm:px-8 sm:py-14 ${className}`}>
+  <div className={`mx-auto w-full min-w-0 ${WIDTHS[width]} px-4 py-6 sm:px-8 sm:py-14 ${className}`}>
     {children}
   </div>
 );
@@ -28,7 +28,7 @@ export const PageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ eyebrow, title, description, actions }) => (
-  <header className="mb-10 border-b border-slate-800 pb-8">
+  <header className="mb-6 border-b border-slate-800 pb-6 sm:mb-10 sm:pb-8">
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {eyebrow && <p className="mb-2 text-[11px] uppercase tracking-widest text-slate-500">{eyebrow}</p>}

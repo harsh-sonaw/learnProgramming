@@ -42,7 +42,10 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-5 sm:gap-7 sm:px-8">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex min-h-11 max-w-6xl snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:gap-7 sm:px-8 [&::-webkit-scrollbar]:hidden"
+      >
         {NAV_ITEMS.map(item => {
           const selected = section === item;
           return (
@@ -50,7 +53,7 @@ export const Navbar: React.FC = () => {
               key={item}
               href={SECTION_HOME[item]}
               aria-current={selected ? 'page' : undefined}
-              className={`shrink-0 border-b-2 pb-3 pt-4 text-sm transition-colors ${
+              className={`min-h-11 shrink-0 snap-start border-b-2 pb-3 pt-4 text-sm transition-colors ${
                 selected
                   ? 'border-emerald-400 text-white'
                   : 'border-transparent text-slate-400 hover:border-slate-700 hover:text-slate-200'

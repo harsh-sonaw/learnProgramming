@@ -121,7 +121,7 @@ export const CodeSandboxView: React.FC = () => {
             spellCheck={false}
             aria-label={`${current.label} code`}
             placeholder="Write some code"
-            className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-xs leading-6 text-slate-200 selection:bg-emerald-500/30 focus:outline-none"
+            className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-base leading-6 text-slate-200 selection:bg-emerald-500/30 focus:outline-none sm:text-xs"
           />
         </div>
 
