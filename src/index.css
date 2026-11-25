@@ -15,10 +15,11 @@
   --slate-900: #ffffff;
   --slate-950: #f8fafc;
 
-  --emerald-300: #059669;
-  --emerald-400: #10b981;
-  --emerald-500: #059669;
-  --emerald-600: #047857;
+  /* Dark Blue high-contrast text and accents in light mode per user instruction */
+  --emerald-300: #1e3a8a;
+  --emerald-400: #1e40af;
+  --emerald-500: #1d4ed8;
+  --emerald-600: #172554;
 
   --cyan-300: #0284c7;
   --cyan-400: #0ea5e9;

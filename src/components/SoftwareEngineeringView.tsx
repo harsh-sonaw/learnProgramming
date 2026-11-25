@@ -89,9 +89,9 @@ const STAGE_THEMES: Record<string, {
     color: 'emerald',
     badgeBg: 'bg-emerald-500/10',
     badgeBorder: 'border-emerald-500/30',
-    badgeText: 'text-emerald-300',
-    cardBorderHover: 'hover:border-emerald-500/60',
-    dotColor: 'bg-emerald-400',
+    badgeText: 'text-blue-900 dark:text-emerald-300',
+    cardBorderHover: 'hover:border-blue-500/60 dark:hover:border-emerald-500/60',
+    dotColor: 'bg-blue-600 dark:bg-emerald-400',
     icon: GitBranch,
   },
   'Architecture & Design': {
@@ -860,7 +860,7 @@ export const SoftwareEngineeringView: React.FC = () => {
               <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
                 <span className="rounded bg-slate-950 px-2 py-0.5 border border-slate-800 text-slate-300 font-bold">MODULE #{String(currentTopicIndex + 1).padStart(2, '0')}</span>
                 <span>•</span>
-                <span className="text-emerald-400 font-medium">{activeLesson.stage}</span>
+                <span className="text-blue-900 dark:text-emerald-400 font-semibold">{activeLesson.stage}</span>
               </div>
               <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
                 {activeLesson.title}
@@ -1010,7 +1010,7 @@ export const SoftwareEngineeringView: React.FC = () => {
 
             {/* CORE ARCHITECTURAL PRINCIPLES */}
             <div className="mt-8 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-6">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-emerald-400">
                 Core Architectural Invariants & Takeaways
               </h3>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1053,11 +1053,11 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* PRACTICE DELIVERABLE CHALLENGE */}
-            <div className="mt-8 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-slate-900/50 to-teal-950/30 p-6 sm:p-7 shadow-lg">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <div className="mt-8 rounded-2xl border border-blue-500/30 dark:border-emerald-500/30 bg-gradient-to-r from-blue-950/20 via-slate-900/50 to-indigo-950/20 dark:from-emerald-950/30 dark:to-teal-950/30 p-6 sm:p-7 shadow-lg">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-emerald-400">
                 Staff Engineer Practice Challenge
               </span>
-              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-emerald-100/95">{activeLesson.practice}</p>
+              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-emerald-100/95 font-medium">{activeLesson.practice}</p>
             </div>
 
             {/* CHAPTER MASTERY ASSESSMENT (MCQS) */}
@@ -1127,14 +1127,81 @@ export const SoftwareEngineeringView: React.FC = () => {
               ) : (
                 /* ASSESSMENT QUESTIONS */
                 <div className="space-y-6">
+                  {/* QUESTION JUMP PALETTE & LIVE PROGRESS */}
+                  {(() => {
+                    const chapterQuestions = CHAPTER_QUIZZES[activeLesson.id] || [];
+                    const isSubmitted = Boolean(quizSubmittedMap[activeLesson.id] || passedChapters[activeLesson.id]);
+                    const answeredCount = chapterQuestions.filter(qItem => Boolean(selectedQuizAnswers[qItem.id])).length;
+                    const completionPct = Math.round((answeredCount / Math.max(1, chapterQuestions.length)) * 100);
+
+                    return (
+                      <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4 sm:p-5 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                              Question Navigator (1 to {chapterQuestions.length})
+                            </span>
+                            <span className="rounded-full bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold text-blue-900 dark:text-blue-300">
+                              Answered: {answeredCount} / {chapterQuestions.length} ({completionPct}%)
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            Passing Score: ≥ 50% (Need at least {Math.ceil(chapterQuestions.length * 0.5)} of {chapterQuestions.length} correct)
+                          </div>
+                        </div>
+
+                        {/* 1..21 Question Jump Buttons */}
+                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                          {chapterQuestions.map((qItem, i) => {
+                            const isAnswered = Boolean(selectedQuizAnswers[qItem.id]);
+                            const isCorrect = isSubmitted && selectedQuizAnswers[qItem.id] === qItem.options.find(o => o.isCorrect)?.id;
+                            const isWrong = isSubmitted && isAnswered && !isCorrect;
+
+                            let btnStyle = 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500';
+                            if (isSubmitted) {
+                              if (isCorrect) btnStyle = 'border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold';
+                              else if (isWrong) btnStyle = 'border-rose-500 bg-rose-500/20 text-rose-300 font-bold';
+                              else btnStyle = 'border-slate-800 bg-slate-900 text-slate-500';
+                            } else if (isAnswered) {
+                              btnStyle = 'border-blue-500 bg-blue-500/20 text-blue-900 dark:text-blue-300 font-bold shadow-sm';
+                            }
+
+                            return (
+                              <button
+                                key={qItem.id}
+                                type="button"
+                                onClick={() => {
+                                  const el = document.getElementById(`mcq-card-${qItem.id}`);
+                                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }}
+                                className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border text-xs transition-all ${btnStyle}`}
+                                title={`Jump to Question ${i + 1}`}
+                              >
+                                {i + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Completion progress bar */}
+                        <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className="h-full bg-blue-600 dark:bg-emerald-400 transition-all duration-300"
+                            style={{ width: `${completionPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {(CHAPTER_QUIZZES[activeLesson.id] || []).map((qItem, qIdx) => {
                     const isSubmitted = Boolean(quizSubmittedMap[activeLesson.id] || passedChapters[activeLesson.id]);
                     const selectedOpt = selectedQuizAnswers[qItem.id];
                     const correctOpt = qItem.options.find(o => o.isCorrect);
 
                     return (
-                      <div key={qItem.id} className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-5 sm:p-6 shadow-sm">
-                        <div className="mb-2 text-xs font-bold text-emerald-400">
+                      <div id={`mcq-card-${qItem.id}`} key={qItem.id} className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-5 sm:p-6 shadow-sm scroll-mt-28">
+                        <div className="mb-2 text-xs font-bold text-blue-900 dark:text-emerald-400">
                           QUESTION {qIdx + 1} OF {(CHAPTER_QUIZZES[activeLesson.id] || []).length}
                         </div>
                         <div className="text-xs text-slate-400 italic mb-2">

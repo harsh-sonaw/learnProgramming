@@ -31,7 +31,7 @@ export const PageHeader: React.FC<{
   <header className="mb-6 border-b border-slate-800/80 pb-6 sm:mb-10 sm:pb-8">
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-widest text-emerald-400/90">{eyebrow}</p>}
+        {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-widest text-blue-900 dark:text-emerald-400">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">{title}</h1>
         {description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">{description}</p>}
       </div>
