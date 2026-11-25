@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import {
   Activity,
   AlertTriangle,
@@ -12,10 +13,12 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Copy,
   Cpu,
   Database,
   ExternalLink,
   FileCode2,
+  Flame,
   Folder,
   FolderOpen,
   GitBranch,
@@ -23,15 +26,19 @@ import {
   HelpCircle,
   Layers,
   Lock,
+  Maximize2,
+  Minimize2,
   Network,
   Play,
   RotateCcw,
   Search,
   Server,
+  Share2,
   Shield,
   Sliders,
   Sparkles,
   Terminal,
+  Trophy,
   Video,
 } from 'lucide-react';
 import {
@@ -67,6 +74,71 @@ import {
 } from '../data/softwareEngineering';
 import { Button, Page, PageHeader, Section } from './ui';
 
+const STAGE_THEMES: Record<string, {
+  color: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  cardBorderHover: string;
+  dotColor: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = {
+  'SDLC & Requirements': {
+    color: 'emerald',
+    badgeBg: 'bg-emerald-500/10',
+    badgeBorder: 'border-emerald-500/30',
+    badgeText: 'text-emerald-300',
+    cardBorderHover: 'hover:border-emerald-500/60',
+    dotColor: 'bg-emerald-400',
+    icon: GitBranch,
+  },
+  'Architecture & Design': {
+    color: 'cyan',
+    badgeBg: 'bg-cyan-500/10',
+    badgeBorder: 'border-cyan-500/30',
+    badgeText: 'text-cyan-300',
+    cardBorderHover: 'hover:border-cyan-500/60',
+    dotColor: 'bg-cyan-400',
+    icon: Layers,
+  },
+  'Patterns & Clean Code': {
+    color: 'purple',
+    badgeBg: 'bg-purple-500/10',
+    badgeBorder: 'border-purple-500/30',
+    badgeText: 'text-purple-300',
+    cardBorderHover: 'hover:border-purple-500/60',
+    dotColor: 'bg-purple-400',
+    icon: Code2,
+  },
+  'Security & DevSecOps': {
+    color: 'rose',
+    badgeBg: 'bg-rose-500/10',
+    badgeBorder: 'border-rose-500/30',
+    badgeText: 'text-rose-300',
+    cardBorderHover: 'hover:border-rose-500/60',
+    dotColor: 'bg-rose-400',
+    icon: Shield,
+  },
+  'Testing & QA': {
+    color: 'amber',
+    badgeBg: 'bg-amber-500/10',
+    badgeBorder: 'border-amber-500/30',
+    badgeText: 'text-amber-300',
+    cardBorderHover: 'hover:border-amber-500/60',
+    dotColor: 'bg-amber-400',
+    icon: CheckCircle2,
+  },
+  'DevOps, SRE & Operations': {
+    color: 'indigo',
+    badgeBg: 'bg-indigo-500/10',
+    badgeBorder: 'border-indigo-500/30',
+    badgeText: 'text-indigo-300',
+    cardBorderHover: 'hover:border-indigo-500/60',
+    dotColor: 'bg-indigo-400',
+    icon: Terminal,
+  },
+};
+
 export const SoftwareEngineeringView: React.FC = () => {
   // --- Dedicated Topic View State ---
   // When activeTopicId is set, user is "redirected" into that specific topic
@@ -84,6 +156,8 @@ export const SoftwareEngineeringView: React.FC = () => {
   }, [activeTopicId]);
 
   const [isVideoExpanded, setIsVideoExpanded] = useState<boolean>(true);
+  const [isTheaterMode, setIsTheaterMode] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   const openTopic = (lessonId: string) => {
     setActiveTopicId(lessonId);
@@ -97,6 +171,7 @@ export const SoftwareEngineeringView: React.FC = () => {
 
   const closeTopic = () => {
     setActiveTopicId(null);
+    setIsTheaterMode(false);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.delete('topic');
@@ -129,13 +204,38 @@ export const SoftwareEngineeringView: React.FC = () => {
 
   const toggleMastery = (lessonId: string) => {
     setMasteredLessons(prev => {
-      const next = { ...prev, [lessonId]: !prev[lessonId] };
+      const willBeMastered = !prev[lessonId];
+      const next = { ...prev, [lessonId]: willBeMastered };
       try {
         localStorage.setItem('devpulse_se_mastered', JSON.stringify(next));
       } catch {}
+      if (willBeMastered) {
+        try {
+          confetti({
+            particleCount: 75,
+            spread: 60,
+            origin: { y: 0.7 },
+            colors: ['#34d399', '#10b981', '#38bdf8', '#fbbf24', '#a855f7'],
+          });
+        } catch {}
+      }
       return next;
     });
   };
+
+  const handleCopyTopicLink = (topicId: string) => {
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.origin + '/software-engineering');
+      url.searchParams.set('topic', topicId);
+      navigator.clipboard.writeText(url.toString());
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
+
+  const nextUnmasteredTopic = useMemo(() => {
+    return ENGINEERING_LESSONS.find(l => !masteredLessons[l.id]) || null;
+  }, [masteredLessons]);
 
   const masteredCount = Object.values(masteredLessons).filter(Boolean).length;
   const masteryPercentage = Math.round((masteredCount / ENGINEERING_LESSONS.length) * 100);
@@ -366,59 +466,97 @@ export const SoftwareEngineeringView: React.FC = () => {
       />
 
       {/* Progress & Quick Navigation Bar */}
-      <div className="mb-8 rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
+      <div className="mb-8 rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900/80 to-slate-950/80 p-5 sm:p-6 shadow-xl backdrop-blur-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-widest text-slate-200">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-white">
                 Engineering Curriculum Mastery
               </span>
+              <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 border border-emerald-500/30">
+                {masteredCount} of {ENGINEERING_LESSONS.length} Mastered
+              </span>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              {masteredCount} of {ENGINEERING_LESSONS.length} advanced topics mastered ({masteryPercentage}%)
+            <p className="mt-1.5 text-xs text-slate-400 max-w-xl">
+              Advance through 31 industry-grade engineering lessons with on-screen video lectures, architecture diagrams, and staff-level challenges.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <a href="#curriculum-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Curriculum (31)
-            </a>
-            <a href="#project-structure-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Project Structures
-            </a>
-            <a href="#flowchart-lab-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Flowchart Studio
-            </a>
-            <a href="#sequence-diagram-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Sequence Diagrams
-            </a>
-            <a href="#capacity-calculator-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Capacity Calculator
-            </a>
-            <a href="#design-patterns-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Design Patterns
-            </a>
-            <a href="#stride-threat-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              STRIDE Security
-            </a>
-            <a href="#cloud-architecture-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Cloud System Design
-            </a>
-            <a href="#quiz-assessment-section" className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-700 hover:text-white">
-              Quiz Assessment
-            </a>
-          </div>
+
+          {nextUnmasteredTopic && (
+            <button
+              type="button"
+              onClick={() => openTopic(nextUnmasteredTopic.id)}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 transition-all hover:bg-emerald-500/25 hover:border-emerald-300 hover:text-white shadow-lg"
+            >
+              <Play className="h-3.5 w-3.5 text-emerald-400 fill-emerald-400" aria-hidden="true" />
+              <span>Resume: {nextUnmasteredTopic.title}</span>
+              <ChevronRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            </button>
+          )}
         </div>
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-          <div
-            className="h-full bg-emerald-400 transition-all duration-500 ease-out"
-            style={{ width: `${masteryPercentage}%` }}
-            role="progressbar"
-            aria-valuenow={masteryPercentage}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Software engineering curriculum mastery progress"
-          />
+
+        {/* Progress meter */}
+        <div className="mt-4 flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-800/80">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-700 ease-out shadow-sm"
+              style={{ width: `${masteryPercentage}%` }}
+              role="progressbar"
+              aria-valuenow={masteryPercentage}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Software engineering curriculum mastery progress"
+            />
+          </div>
+          <span className="font-mono text-xs font-bold text-emerald-300 shrink-0">
+            {masteryPercentage}%
+          </span>
+        </div>
+
+        {/* Quick Studio Jump Navigation */}
+        <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-3 text-xs">
+          <span className="self-center mr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Interactive Labs:
+          </span>
+          <a href="#curriculum-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-emerald-400 hover:text-white transition-colors">
+            <Video className="h-3 w-3 text-emerald-400" />
+            <span>Curriculum (31)</span>
+          </a>
+          <a href="#project-structure-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-cyan-400 hover:text-white transition-colors">
+            <Folder className="h-3 w-3 text-cyan-400" />
+            <span>Project Structures</span>
+          </a>
+          <a href="#flowchart-lab-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-emerald-400 hover:text-white transition-colors">
+            <Activity className="h-3 w-3 text-emerald-400" />
+            <span>Flowcharts</span>
+          </a>
+          <a href="#sequence-diagram-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-purple-400 hover:text-white transition-colors">
+            <Layers className="h-3 w-3 text-purple-400" />
+            <span>Sequence Diagrams</span>
+          </a>
+          <a href="#capacity-calculator-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-amber-400 hover:text-white transition-colors">
+            <Calculator className="h-3 w-3 text-amber-400" />
+            <span>Capacity Calculator</span>
+          </a>
+          <a href="#design-patterns-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-cyan-400 hover:text-white transition-colors">
+            <Code2 className="h-3 w-3 text-cyan-400" />
+            <span>Design Patterns</span>
+          </a>
+          <a href="#stride-threat-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-rose-400 hover:text-white transition-colors">
+            <Shield className="h-3 w-3 text-rose-400" />
+            <span>STRIDE Security</span>
+          </a>
+          <a href="#cloud-architecture-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-sky-400 hover:text-white transition-colors">
+            <Server className="h-3 w-3 text-sky-400" />
+            <span>Cloud System Design</span>
+          </a>
+          <a href="#quiz-assessment-section" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300 hover:border-indigo-400 hover:text-white transition-colors">
+            <HelpCircle className="h-3 w-3 text-indigo-400" />
+            <span>Quiz Assessment</span>
+          </a>
         </div>
       </div>
 
@@ -431,28 +569,48 @@ export const SoftwareEngineeringView: React.FC = () => {
             aria-live="polite"
             className="diagram-reveal rounded-2xl border border-emerald-500/30 bg-slate-900/80 p-6 sm:p-8 shadow-2xl"
           >
-            {/* TOP BAR WITH SMALL BACK BUTTON */}
+            {/* TOP BAR WITH NAVIGATION, SHARE & MASTERY */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <button
                 type="button"
                 onClick={closeTopic}
-                className="group inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-emerald-400 hover:bg-slate-800 hover:text-white"
+                className="group inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-emerald-400 hover:bg-slate-800 hover:text-white"
               >
                 <ArrowLeft className="h-4 w-4 text-emerald-400 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden="true" />
-                <span>Back to Topics section</span>
+                <span>Back to All Topics</span>
               </button>
 
-              <div className="flex items-center gap-2">
-                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-emerald-300">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded-lg border ${STAGE_THEMES[activeLesson.stage]?.badgeBorder || 'border-emerald-500/30'} ${STAGE_THEMES[activeLesson.stage]?.badgeBg || 'bg-emerald-500/10'} px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${STAGE_THEMES[activeLesson.stage]?.badgeText || 'text-emerald-300'}`}>
                   {activeLesson.stage}
                 </span>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopyTopicLink(activeLesson.id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition-colors"
+                  title="Copy permanent shareable link to this topic"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      <span className="text-emerald-300 font-semibold">Link Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => toggleMastery(activeLesson.id)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all ${
                     masteredLessons[activeLesson.id]
-                      ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200 font-semibold'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 font-semibold shadow-sm'
+                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-emerald-500/40 hover:text-white'
                   }`}
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
@@ -477,7 +635,11 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* ON-SCREEN PLAYABLE VIDEO LECTURE */}
-            <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-slate-950/70 p-4 sm:p-5 shadow-xl">
+            <div className={`mt-6 rounded-2xl border transition-all duration-300 ${
+              isTheaterMode
+                ? 'border-emerald-500/50 bg-slate-950/95 p-4 sm:p-6 shadow-2xl ring-1 ring-emerald-500/30'
+                : 'border-emerald-500/30 bg-slate-950/75 p-4 sm:p-5 shadow-xl'
+            }`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
@@ -509,6 +671,26 @@ export const SoftwareEngineeringView: React.FC = () => {
                     <span>Open on YouTube</span>
                     <ExternalLink className="h-3 w-3 text-emerald-400" aria-hidden="true" />
                   </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsTheaterMode(prev => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                    title={isTheaterMode ? 'Switch to Standard player size' : 'Expand to Cinema/Theater player mode'}
+                  >
+                    {isTheaterMode ? (
+                      <>
+                        <Minimize2 className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+                        <span className="hidden sm:inline">Standard</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+                        <span className="hidden sm:inline">Theater</span>
+                      </>
+                    )}
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => setIsVideoExpanded(prev => !prev)}
@@ -521,8 +703,10 @@ export const SoftwareEngineeringView: React.FC = () => {
               </div>
 
               {isVideoExpanded ? (
-                <div className="space-y-2">
-                  <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black shadow-2xl">
+                <div className="space-y-3">
+                  <div className={`relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black shadow-2xl transition-all duration-300 ${
+                    isTheaterMode ? 'max-h-[72vh]' : ''
+                  }`}>
                     <iframe
                       key={activeLesson.youtubeVideoId}
                       src={`https://www.youtube-nocookie.com/embed/${activeLesson.youtubeVideoId}?rel=0&modestbranding=1`}
@@ -533,9 +717,24 @@ export const SoftwareEngineeringView: React.FC = () => {
                       loading="lazy"
                     />
                   </div>
-                  <p className="text-center text-[11px] text-slate-500">
-                    Watching on-screen. You can also click <strong className="text-slate-400">Open on YouTube</strong> above for extended playlists, transcripts, and related courses.
-                  </p>
+
+                  {/* Video footer bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/40 px-3 py-2 text-xs">
+                    <span className="text-[11px] text-slate-400">
+                      Watching on-screen. You can also click <strong className="text-slate-300">Open on YouTube</strong> above for extended playlists, transcripts, and related courses.
+                    </span>
+
+                    {nextTopic && (
+                      <button
+                        type="button"
+                        onClick={() => openTopic(nextTopic.id)}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors ml-auto"
+                      >
+                        <span>Next Topic: {nextTopic.title}</span>
+                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between rounded-xl border border-slate-800/60 bg-slate-900/40 p-3 text-xs text-slate-300">
@@ -731,16 +930,26 @@ export const SoftwareEngineeringView: React.FC = () => {
               ).map(stage => {
                 const stageLessons = filteredLessons.filter(l => l.stage === stage.title);
                 if (stageLessons.length === 0) return null;
+                const theme = STAGE_THEMES[stage.title] || STAGE_THEMES['SDLC & Requirements'];
+                const StageIcon = theme.icon;
+
                 return (
-                  <div key={stage.title} className="rounded-xl border border-slate-800/80 bg-slate-900/20 p-4 sm:p-5">
-                    <div className="mb-3 flex items-center justify-between">
-                      <div>
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                          {stage.title}
-                        </h3>
-                        <p className="mt-0.5 text-[11px] text-slate-500">{stage.description}</p>
+                  <div key={stage.title} className="rounded-2xl border border-slate-800/80 bg-slate-900/30 p-5 sm:p-6 backdrop-blur-sm shadow-lg">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 pb-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-8 w-8 items-center justify-center rounded-xl border ${theme.badgeBorder} ${theme.badgeBg} ${theme.badgeText}`}>
+                          <StageIcon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <h3 className={`text-xs font-bold uppercase tracking-wider ${theme.badgeText}`}>
+                            {stage.title}
+                          </h3>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{stage.description}</p>
+                        </div>
                       </div>
-                      <span className="font-mono text-[10px] text-slate-500">{stageLessons.length} topics</span>
+                      <span className="font-mono text-[10px] text-slate-400 rounded-lg bg-slate-950 px-2.5 py-1 border border-slate-800">
+                        {stageLessons.length} topics
+                      </span>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -752,7 +961,7 @@ export const SoftwareEngineeringView: React.FC = () => {
                             key={lesson.id}
                             type="button"
                             onClick={() => openTopic(lesson.id)}
-                            className="group relative flex min-h-28 flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/60 hover:bg-slate-900/90 hover:shadow-lg"
+                            className={`group relative flex min-h-28 flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 text-left transition-all duration-200 hover:-translate-y-1 ${theme.cardBorderHover} hover:bg-slate-900/90 hover:shadow-xl`}
                           >
                             <div>
                               <div className="flex items-center justify-between gap-2">
@@ -761,18 +970,18 @@ export const SoftwareEngineeringView: React.FC = () => {
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   {lesson.youtubeVideoId && (
-                                    <span className="flex items-center gap-1 rounded bg-slate-800/80 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300 border border-slate-700/60" title="Includes on-screen video lecture">
-                                      <Video className="h-2.5 w-2.5 text-emerald-400" aria-hidden="true" /> Video
+                                    <span className={`flex items-center gap-1 rounded-md ${theme.badgeBg} ${theme.badgeBorder} border px-1.5 py-0.5 text-[9px] font-semibold ${theme.badgeText}`} title="Includes on-screen video lecture">
+                                      <Video className="h-2.5 w-2.5" aria-hidden="true" /> Video
                                     </span>
                                   )}
                                   {isMastered && (
-                                    <span className="flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                    <span className="flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
                                       <Check className="h-2.5 w-2.5" aria-hidden="true" /> Mastered
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <span className="mt-2 block text-xs font-semibold text-slate-100 group-hover:text-emerald-300">
+                              <span className="mt-2 block text-xs font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors">
                                 {lesson.title}
                               </span>
                               <span className="mt-1 block text-[11px] leading-4 text-slate-400 line-clamp-2">
@@ -780,9 +989,9 @@ export const SoftwareEngineeringView: React.FC = () => {
                               </span>
                             </div>
 
-                            <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-emerald-400">
+                            <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-emerald-400 border-t border-slate-800/60 pt-2.5">
                               <span className="flex items-center gap-1 opacity-90 transition-opacity group-hover:opacity-100">
-                                <span>Open Deep-Dive & Video</span>
+                                <span>Watch Video & Notes</span>
                                 <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                               </span>
                               {lesson.videoChannel && (

@@ -48,7 +48,21 @@ export const NotificationModals: React.FC = () => {
   });
 
   const [timeRemaining, setTimeRemaining] = useState<number>(THREE_HOURS_MS);
-  const [isWidgetMinimized, setIsWidgetMinimized] = useState<boolean>(false);
+  const [isWidgetMinimized, setIsWidgetMinimized] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_goal_minimized');
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleWidgetMinimized = (val: boolean) => {
+    setIsWidgetMinimized(val);
+    try {
+      localStorage.setItem('devpulse_goal_minimized', val.toString());
+    } catch {}
+  };
   const [activeHourlyPopup, setActiveHourlyPopup] = useState<string | null>(null);
   const [hasNotificationPermission, setHasNotificationPermission] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -196,8 +210,8 @@ export const NotificationModals: React.FC = () => {
         {isWidgetMinimized ? (
           <button
             type="button"
-            onClick={() => setIsWidgetMinimized(false)}
-            className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-300 shadow-lg backdrop-blur hover:border-emerald-500/50 hover:text-white"
+            onClick={() => toggleWidgetMinimized(false)}
+            className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/95 px-3 py-1.5 text-xs font-medium text-slate-300 shadow-xl backdrop-blur-md transition-all hover:border-emerald-500/50 hover:bg-slate-900 hover:text-white"
             title="Expand 3-Hour Study Goal Timer"
           >
             <Clock className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -212,7 +226,7 @@ export const NotificationModals: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setIsWidgetMinimized(true)}
+                onClick={() => toggleWidgetMinimized(true)}
                 className="rounded p-0.5 text-slate-400 hover:text-white text-[10px]"
                 title="Minimize widget"
               >
