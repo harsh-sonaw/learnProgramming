@@ -18,6 +18,9 @@ export interface EngineeringLesson {
   referenceIds: string[];
   realWorldExample?: string;
   commonPitfalls?: string[];
+  youtubeUrl: string;
+  youtubeVideoId: string;
+  videoChannel?: string;
 }
 
 export interface ProjectNode {
@@ -161,7 +164,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Neso+Academy+Software+Engineering+SDLC+Agile+Scrum+Kanban+XP+Waterfall",
+    "youtubeVideoId": "WjwEh15M5Rw",
+    "videoChannel": "Neso Academy / Edureka"
   },
   {
     "id": "requirements-engineering",
@@ -184,7 +190,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "owasp-asvs"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Requirements+Engineering+User+Stories+BDD+Dave+Farley+Software+Engineering",
+    "youtubeVideoId": "KP0U3I-f9-Y",
+    "videoChannel": "Dave Farley - Continuous Delivery"
   },
   {
     "id": "system-modeling-uml",
@@ -207,7 +216,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "threat-modeling",
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Derek+Banas+UML+Flowcharts+Class+Sequence+ERD+Diagrams",
+    "youtubeVideoId": "cxG-qWthxt4",
+    "videoChannel": "Derek Banas"
   },
   {
     "id": "architecture-styles",
@@ -230,7 +242,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "sre-slo"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=X332xtfQs5M",
+    "youtubeVideoId": "X332xtfQs5M",
+    "videoChannel": "NDC Conferences - Layla Porter"
   },
   {
     "id": "distributed-systems",
@@ -253,7 +268,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-slo",
       "sre-monitoring"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=MIT+Distributed+Systems+CAP+PACELC+Consensus+Lecture",
+    "youtubeVideoId": "cQP8WApzIQQ",
+    "videoChannel": "MIT 6.824: Distributed Systems"
   },
   {
     "id": "api-design-contracts",
@@ -276,7 +294,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "owasp-asvs",
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=7iHl71nt49o",
+    "youtubeVideoId": "7iHl71nt49o",
+    "videoChannel": "Hayk Simonyan"
   },
   {
     "id": "event-driven-messaging",
@@ -299,7 +320,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-slo",
       "sre-monitoring"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=jc_qiMubWf0",
+    "youtubeVideoId": "jc_qiMubWf0",
+    "videoChannel": "Jose Diaz"
   },
   {
     "id": "database-engineering",
@@ -322,7 +346,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "nist-ssdf"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=zk_zggxQsxQ",
+    "youtubeVideoId": "zk_zggxQsxQ",
+    "videoChannel": "Mohit Chhabra"
   },
   {
     "id": "solid-principles",
@@ -344,7 +371,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Uncle+Bob+SOLID+Principles+Object+Oriented+Design",
+    "youtubeVideoId": "zHiWqnTWsn4",
+    "videoChannel": "Robert C. Martin (Uncle Bob)"
   },
   {
     "id": "design-patterns-gof",
@@ -366,7 +396,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Christopher+Okhravi+Gang+of+Four+Design+Patterns+Full+Course",
+    "youtubeVideoId": "v9ejT8FO-7I",
+    "videoChannel": "Christopher Okhravi"
   },
   {
     "id": "clean-code-refactoring",
@@ -388,7 +421,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=GOTO+Conferences+Clean+Code+Refactoring+Code+Smells",
+    "youtubeVideoId": "FHWwtpsKGMM",
+    "videoChannel": "GOTO Conferences / Clean Code"
   },
   {
     "id": "project-structure",
@@ -410,7 +446,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Devoxx+Clean+Architecture+Hexagonal+Architecture+DDD",
+    "youtubeVideoId": "co3acmgP2Ng",
+    "videoChannel": "Devoxx"
   },
   {
     "id": "secure-by-design",
@@ -433,7 +472,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "nist-ssdf",
       "cisa-sbd"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=NIST+Secure+Software+Development+Framework+SSDF",
+    "youtubeVideoId": "sPgHY7BcQCk",
+    "videoChannel": "NIST / NextLabs"
   },
   {
     "id": "threat-modeling-stride",
@@ -456,7 +498,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "threat-modeling",
       "owasp-asvs"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=k7IQK-7Pvt4",
+    "youtubeVideoId": "k7IQK-7Pvt4",
+    "videoChannel": "KnowMore By MSF"
   },
   {
     "id": "authn-authz-identity",
@@ -479,7 +524,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "owasp-asvs",
       "nist-ssdf"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Okta+Developer+OAuth+2.0+OpenID+Connect+PKCE+Scopes",
+    "youtubeVideoId": "t18YB3xDfXI",
+    "videoChannel": "OktaDev"
   },
   {
     "id": "owasp-top-10",
@@ -501,7 +549,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "owasp-asvs"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=OWASP+Top+10+ASVS+Complete+Course+Injection+SSRF+Access+Control",
+    "youtubeVideoId": "wUaeKEl1RCw",
+    "videoChannel": "Telusko / OWASP"
   },
   {
     "id": "data-protection-crypto",
@@ -524,7 +575,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "nist-ssdf",
       "owasp-asvs"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Computerphile+Cryptography+Encryption+Key+Management+Data+Privacy",
+    "youtubeVideoId": "GSIDS_lvRv4",
+    "videoChannel": "Computerphile"
   },
   {
     "id": "supply-chain-security",
@@ -547,7 +601,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "nist-ssdf",
       "cisa-sbd"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Linux+Foundation+SBOM+Software+Supply+Chain+Security",
+    "youtubeVideoId": "NAvms1JbnRY",
+    "videoChannel": "The Linux Foundation"
   },
   {
     "id": "testing-pyramid",
@@ -570,7 +627,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "owasp-asvs"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Google+Testing+Blog+Test+Pyramid+Unit+Integration+E2E",
+    "youtubeVideoId": "jKQs1s4ygxI",
+    "videoChannel": "Google Testing / BazAI"
   },
   {
     "id": "tdd-bdd",
@@ -592,7 +652,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Dave+Farley+Test+Driven+Development+BDD+Red+Green+Refactor",
+    "youtubeVideoId": "llaUBH5oayw",
+    "videoChannel": "Dave Farley - Continuous Delivery"
   },
   {
     "id": "performance-caching",
@@ -615,7 +678,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-monitoring",
       "otel"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Hussein+Nasser+Performance+Engineering+Caching+Scalability+Cache+Invalidation",
+    "youtubeVideoId": "ccemOqDrc2I",
+    "videoChannel": "Hussein Nasser"
   },
   {
     "id": "load-stress-testing",
@@ -638,7 +704,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-slo",
       "sre-monitoring"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Grafana+Labs+k6+Load+Testing+Stress+Chaos+Engineering",
+    "youtubeVideoId": "ghuo8m7AXEM",
+    "videoChannel": "Grafana Labs / k6"
   },
   {
     "id": "git-branching-semver",
@@ -660,7 +729,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Google+Engineering+Trunk+Based+Development+Git+Semantic+Versioning",
+    "youtubeVideoId": "nsBXIQNioM4",
+    "videoChannel": "Google Engineering / Uplatz"
   },
   {
     "id": "ci-cd-pipelines",
@@ -683,7 +755,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "nist-ssdf"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=TechWorld+with+Nana+CI+CD+Terraform+DevOps+Complete+Course",
+    "youtubeVideoId": "R8_veQiYBjI",
+    "videoChannel": "TechWorld with Nana"
   },
   {
     "id": "containers-kubernetes",
@@ -706,7 +781,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "cisa-sbd"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=kTp5xUtcalw",
+    "youtubeVideoId": "kTp5xUtcalw",
+    "videoChannel": "freeCodeCamp.org"
   },
   {
     "id": "deployment-strategies",
@@ -729,7 +807,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "dora",
       "sre-slo"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=AWS+Blue+Green+Canary+Deployment+Zero+Downtime+Feature+Flags",
+    "youtubeVideoId": "jzHGIbq045Q",
+    "videoChannel": "Anton Putra / AWS"
   },
   {
     "id": "sre-sli-slo-resilience",
@@ -752,7 +833,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-slo",
       "sre-monitoring"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=Google+Cloud+Tech+SRE+SLI+SLO+SLA+Error+Budgets",
+    "youtubeVideoId": "Akri1BlGp10",
+    "videoChannel": "Tech Tutorials with Piyush / Google SRE"
   },
   {
     "id": "observability-opentelemetry",
@@ -775,7 +859,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "otel",
       "sre-monitoring"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=CNCF+OpenTelemetry+Distributed+Tracing+Metrics+Logs",
+    "youtubeVideoId": "1DTmuCTlGaE",
+    "videoChannel": "CNCF [Cloud Native Computing Foundation]"
   },
   {
     "id": "incident-response-operations",
@@ -798,7 +885,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     "referenceIds": [
       "sre-monitoring",
       "sre-slo"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/watch?v=NUmOZ3nnS7I",
+    "youtubeVideoId": "NUmOZ3nnS7I",
+    "videoChannel": "Tech Tutorials with Piyush"
   },
   {
     "id": "accessibility-inclusive",
@@ -820,7 +910,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "wcag"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=W3C+WCAG+2.2+Web+Accessibility+Developer+Training",
+    "youtubeVideoId": "20SHvU2PKsM",
+    "videoChannel": "W3C Web Accessibility / Kevin Powell"
   },
   {
     "id": "engineering-culture-ethics",
@@ -842,7 +935,10 @@ export const ENGINEERING_LESSONS: EngineeringLesson[] = [
     ],
     "referenceIds": [
       "dora"
-    ]
+    ],
+    "youtubeUrl": "https://www.youtube.com/results?search_query=DORA+Metrics+Google+Engineering+Culture+Code+Reviews+Psychological+Safety",
+    "youtubeVideoId": "S0KTo3VSwd0",
+    "videoChannel": "Opsera / DORA"
   }
 ];
 

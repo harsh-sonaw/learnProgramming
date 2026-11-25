@@ -32,6 +32,7 @@ import {
   Sliders,
   Sparkles,
   Terminal,
+  Video,
 } from 'lucide-react';
 import {
   ENGINEERING_LESSONS,
@@ -81,6 +82,8 @@ export const SoftwareEngineeringView: React.FC = () => {
     if (!activeTopicId) return null;
     return ENGINEERING_LESSONS.find(l => l.id === activeTopicId) || null;
   }, [activeTopicId]);
+
+  const [isVideoExpanded, setIsVideoExpanded] = useState<boolean>(true);
 
   const openTopic = (lessonId: string) => {
     setActiveTopicId(lessonId);
@@ -473,6 +476,84 @@ export const SoftwareEngineeringView: React.FC = () => {
               </p>
             </div>
 
+            {/* ON-SCREEN PLAYABLE VIDEO LECTURE */}
+            <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-slate-950/70 p-4 sm:p-5 shadow-xl">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                    <Video className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xs font-bold uppercase tracking-wider text-white">
+                        On-Screen Video Lecture
+                      </h2>
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                        Playable
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      {activeLesson.videoChannel ? `Curated course by ${activeLesson.videoChannel}` : 'Embedded course walkthrough'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={activeLesson.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400 hover:bg-slate-800 hover:text-white"
+                    title="Open on YouTube (video, playlist, or search queries)"
+                  >
+                    <span>Open on YouTube</span>
+                    <ExternalLink className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setIsVideoExpanded(prev => !prev)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                    aria-label={isVideoExpanded ? 'Minimize video player' : 'Expand video player'}
+                  >
+                    {isVideoExpanded ? 'Minimize' : 'Expand Video'}
+                  </button>
+                </div>
+              </div>
+
+              {isVideoExpanded ? (
+                <div className="space-y-2">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black shadow-2xl">
+                    <iframe
+                      key={activeLesson.youtubeVideoId}
+                      src={`https://www.youtube-nocookie.com/embed/${activeLesson.youtubeVideoId}?rel=0&modestbranding=1`}
+                      title={`${activeLesson.title} Video Lecture`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full border-0"
+                      loading="lazy"
+                    />
+                  </div>
+                  <p className="text-center text-[11px] text-slate-500">
+                    Watching on-screen. You can also click <strong className="text-slate-400">Open on YouTube</strong> above for extended playlists, transcripts, and related courses.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-xl border border-slate-800/60 bg-slate-900/40 p-3 text-xs text-slate-300">
+                  <span className="flex items-center gap-2">
+                    <Play className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>Video player is minimized. Click Expand Video to watch directly on screen.</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsVideoExpanded(true)}
+                    className="font-semibold text-emerald-400 hover:underline"
+                  >
+                    Expand Video
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* COMPREHENSIVE EXPLANATION */}
             <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/50 p-5 sm:p-6 text-sm leading-7 text-slate-200">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -678,11 +759,18 @@ export const SoftwareEngineeringView: React.FC = () => {
                                 <span className="font-mono text-[10px] text-slate-500">
                                   #{String(globalIdx + 1).padStart(2, '0')}
                                 </span>
-                                {isMastered && (
-                                  <span className="flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
-                                    <Check className="h-2.5 w-2.5" aria-hidden="true" /> Mastered
-                                  </span>
-                                )}
+                                <div className="flex items-center gap-1.5">
+                                  {lesson.youtubeVideoId && (
+                                    <span className="flex items-center gap-1 rounded bg-slate-800/80 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300 border border-slate-700/60" title="Includes on-screen video lecture">
+                                      <Video className="h-2.5 w-2.5 text-emerald-400" aria-hidden="true" /> Video
+                                    </span>
+                                  )}
+                                  {isMastered && (
+                                    <span className="flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                      <Check className="h-2.5 w-2.5" aria-hidden="true" /> Mastered
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <span className="mt-2 block text-xs font-semibold text-slate-100 group-hover:text-emerald-300">
                                 {lesson.title}
@@ -692,9 +780,16 @@ export const SoftwareEngineeringView: React.FC = () => {
                               </span>
                             </div>
 
-                            <div className="mt-3 flex items-center gap-1 text-[10px] font-semibold text-emerald-400 opacity-90 transition-opacity group-hover:opacity-100">
-                              <span>Open Topic Deep-Dive</span>
-                              <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-emerald-400">
+                              <span className="flex items-center gap-1 opacity-90 transition-opacity group-hover:opacity-100">
+                                <span>Open Deep-Dive & Video</span>
+                                <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                              </span>
+                              {lesson.videoChannel && (
+                                <span className="font-mono text-[9px] text-slate-500 truncate max-w-[110px]" title={lesson.videoChannel}>
+                                  {lesson.videoChannel.split(' / ')[0]}
+                                </span>
+                              )}
                             </div>
                           </button>
                         );
