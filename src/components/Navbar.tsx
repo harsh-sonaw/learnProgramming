@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Smartphone } from 'lucide-react';
+import { Flame, Moon, Smartphone, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NAV_ITEMS, PAGE_SECTION, SECTION_HOME, TAB_PAGES } from '../utils/routes';
 
@@ -8,46 +8,60 @@ import { NAV_ITEMS, PAGE_SECTION, SECTION_HOME, TAB_PAGES } from '../utils/route
  * reached from within their section rather than from more top-level tabs.
  */
 export const Navbar: React.FC = () => {
-  const { user, activeTab } = useApp();
+  const { user, activeTab, theme, toggleTheme } = useApp();
   const section = PAGE_SECTION[activeTab];
 
   return (
-    <header className="border-b border-slate-800">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 pt-5 sm:px-8">
-        <a href={TAB_PAGES.tracks} className="flex items-baseline gap-2 text-white">
-          <span className="text-base font-semibold tracking-tight">devpulse</span>
-          <span className="text-base font-semibold text-emerald-400">.</span>
+    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl shadow-md shadow-black/30 transition-all">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 pt-3.5 sm:px-8">
+        <a href={TAB_PAGES.tracks} className="group flex items-center gap-1.5 text-white">
+          <span className="text-base font-bold tracking-tight text-white group-hover:text-emerald-300 transition-colors">devpulse</span>
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
         </a>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-slate-300 transition-all hover:border-slate-700 hover:text-white shadow-sm"
+            aria-label={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
+            title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
+          >
+            {theme === 'light' ? (
+              <Moon className="h-4 w-4 text-indigo-500" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            )}
+          </button>
+
           <a
             href="/DevPulse.apk"
             download="DevPulse.apk"
-            className="flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
+            className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 shadow-sm"
             aria-label="Download Android App APK"
             title="Download Android App APK"
           >
-            <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+            <Smartphone className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             <span className="hidden sm:inline">Get App (APK)</span>
           </a>
           <a
             href={TAB_PAGES.streak}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-200"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
             aria-label={`${user.streak} day streak — view streak details`}
           >
-            <Flame className="h-4 w-4 text-amber-400" aria-hidden="true" />
-            <span className="font-mono text-slate-300">{user.streak}</span>
-            <span className="hidden sm:inline">day streak</span>
+            <Flame className="h-4 w-4 text-amber-400 fill-amber-400/20" aria-hidden="true" />
+            <span className="font-mono font-semibold text-slate-200">{user.streak}</span>
+            <span className="hidden sm:inline text-slate-400">day streak</span>
           </a>
           <a
             href={TAB_PAGES.profile}
-            className="ml-1 flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-slate-900"
+            className="ml-1 flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 py-1 pl-1 pr-2.5 transition-colors hover:border-slate-700 hover:bg-slate-900"
             aria-label="Open your profile"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-xs font-medium text-slate-200">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-300 border border-emerald-500/30">
               {user.displayName.charAt(0).toUpperCase()}
             </span>
-            <span className="hidden text-sm text-slate-300 sm:inline">{user.displayName}</span>
+            <span className="hidden text-xs font-medium text-slate-200 sm:inline">{user.displayName}</span>
           </a>
         </div>
       </div>
@@ -63,10 +77,10 @@ export const Navbar: React.FC = () => {
               key={item}
               href={SECTION_HOME[item]}
               aria-current={selected ? 'page' : undefined}
-              className={`min-h-11 shrink-0 snap-start border-b-2 pb-3 pt-4 text-sm transition-colors ${
+              className={`min-h-11 shrink-0 snap-start border-b-2 pb-2.5 pt-3 text-xs sm:text-sm font-medium transition-all ${
                 selected
-                  ? 'border-emerald-400 text-white'
-                  : 'border-transparent text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  ? 'border-emerald-400 text-emerald-300 font-semibold'
+                  : 'border-transparent text-slate-400 hover:border-slate-700 hover:text-slate-100'
               }`}
             >
               {item}

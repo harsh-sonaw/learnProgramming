@@ -72,6 +72,8 @@ interface AppContextType {
   syncError: string | null;
   retryCloudSync: () => void;
   triggerConfetti: () => void;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
 }
 
 const DEFAULT_SANDBOX_CODE: Record<LanguageId, string> = {
@@ -229,6 +231,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return readStoredTrack(isLanguageId) ?? 'python';
   });
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {}
+    return 'light'; // Default to light mode as requested
+  });
+
+  const toggleTheme = () => {
+    setTheme(prev => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('devpulse_theme', next);
+      } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      if (theme === 'dark') {
+        root.classList.add('dark');
+        root.classList.remove('light');
+        root.setAttribute('data-theme', 'dark');
+      } else {
+        root.classList.add('light');
+        root.classList.remove('dark');
+        root.setAttribute('data-theme', 'light');
+      }
+    }
+  }, [theme]);
 
   const setCurrentTrackId = (id: LanguageId) => {
     setCurrentTrackIdState(id);
@@ -720,7 +755,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cloudSyncEnabled: convexData?.enabled ?? false,
         syncError,
         retryCloudSync,
-        triggerConfetti
+        triggerConfetti,
+        theme,
+        toggleTheme
       }}
     >
       {children}

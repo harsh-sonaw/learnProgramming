@@ -28,12 +28,12 @@ export const PageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ eyebrow, title, description, actions }) => (
-  <header className="mb-6 border-b border-slate-800 pb-6 sm:mb-10 sm:pb-8">
+  <header className="mb-6 border-b border-slate-800/80 pb-6 sm:mb-10 sm:pb-8">
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-2 text-[11px] uppercase tracking-widest text-slate-500">{eyebrow}</p>}
-        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title}</h1>
-        {description && <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{description}</p>}
+        {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-widest text-emerald-400/90">{eyebrow}</p>}
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">{title}</h1>
+        {description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
@@ -51,8 +51,8 @@ export const Section: React.FC<{
     {(title || actions) && (
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          {title && <h2 className="text-sm font-medium text-slate-200">{title}</h2>}
-          {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
+          {title && <h2 className="text-sm font-semibold text-slate-100">{title}</h2>}
+          {description && <p className="mt-1 text-xs text-slate-400">{description}</p>}
         </div>
         {actions}
       </div>
@@ -62,7 +62,7 @@ export const Section: React.FC<{
 );
 
 export const Label: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <p className={`text-[11px] uppercase tracking-widest text-slate-500 ${className}`}>{children}</p>
+  <p className={`text-xs font-bold uppercase tracking-wider text-slate-400 ${className}`}>{children}</p>
 );
 
 export const Card: React.FC<{
@@ -70,16 +70,16 @@ export const Card: React.FC<{
   className?: string;
   as?: 'div' | 'li' | 'article';
 }> = ({ children, className = '', as: Tag = 'div' }) => (
-  <Tag className={`rounded-lg border border-slate-800 bg-slate-900/40 ${className}`}>{children}</Tag>
+  <Tag className={`rounded-2xl border border-slate-800/80 bg-slate-900/60 shadow-xl backdrop-blur-sm ${className}`}>{children}</Tag>
 );
 
 const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]';
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-emerald-400 text-slate-950 hover:bg-emerald-300',
-  secondary: 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800',
-  ghost: 'text-slate-400 hover:bg-slate-900 hover:text-white',
+  primary: 'bg-emerald-500 font-semibold text-slate-950 shadow-md shadow-emerald-500/20 hover:bg-emerald-400 hover:shadow-emerald-500/30',
+  secondary: 'border border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white shadow-sm',
+  ghost: 'text-slate-400 hover:bg-slate-900/80 hover:text-white',
 } as const;
 
 const BUTTON_SIZES = {
@@ -106,7 +106,7 @@ export const ButtonLink: React.FC<
 );
 
 export const inputClass =
-  'w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none';
+  'w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 focus:outline-none transition-all';
 
 export const Field: React.FC<{
   label: string;

@@ -1,30 +1,132 @@
 @import "tailwindcss";
 
+:root, .light {
+  color-scheme: light;
+  --bg-body: #f8fafc;
+  --slate-50: #020617;
+  --slate-100: #0f172a;
+  --slate-200: #1e293b;
+  --slate-300: #334155;
+  --slate-400: #475569;
+  --slate-500: #64748b;
+  --slate-600: #94a3b8;
+  --slate-700: #cbd5e1;
+  --slate-800: #e2e8f0;
+  --slate-900: #ffffff;
+  --slate-950: #f8fafc;
+
+  --emerald-300: #059669;
+  --emerald-400: #10b981;
+  --emerald-500: #059669;
+  --emerald-600: #047857;
+
+  --cyan-300: #0284c7;
+  --cyan-400: #0ea5e9;
+  --cyan-500: #0284c7;
+
+  --indigo-400: #6366f1;
+  --purple-400: #9333ea;
+  --amber-400: #d97706;
+  --rose-400: #e11d48;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-body: #070b14;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #070b14;
+
+  --emerald-300: #6ee7b7;
+  --emerald-400: #34d399;
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+
+  --cyan-300: #67e8f9;
+  --cyan-400: #22d3ee;
+  --cyan-500: #06b6d4;
+
+  --indigo-400: #818cf8;
+  --purple-400: #c084fc;
+  --amber-400: #fbbf24;
+  --rose-400: #fb7185;
+}
+
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --color-slate-50: #fafafa;
-  --color-slate-100: #f0f0ee;
-  --color-slate-200: #dededb;
-  --color-slate-300: #c4c5c0;
-  --color-slate-400: #a0a39c;
-  --color-slate-500: #898d85;
-  --color-slate-600: #63685f;
-  --color-slate-700: #42483f;
-  --color-slate-800: #2c312c;
-  --color-slate-900: #1b201c;
-  --color-slate-950: #111612;
-  --color-emerald-300: #c4dfad;
-  --color-emerald-400: #b0d295;
-  --color-emerald-500: #91b674;
-  --color-emerald-600: #517a3b;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Theme-adaptive color palette supporting hours of comfortable learning */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  --color-emerald-300: var(--emerald-300);
+  --color-emerald-400: var(--emerald-400);
+  --color-emerald-500: var(--emerald-500);
+  --color-emerald-600: var(--emerald-600);
+
+  --color-cyan-300: var(--cyan-300);
+  --color-cyan-400: var(--cyan-400);
+  --color-cyan-500: var(--cyan-500);
+
+  --color-indigo-400: var(--indigo-400);
+  --color-purple-400: var(--purple-400);
+  --color-amber-400: var(--amber-400);
+  --color-rose-400: var(--rose-400);
 }
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background-color: var(--color-slate-950);
-    color: var(--color-slate-100);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--slate-950);
+    color: var(--slate-200);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .light body, :root:not(.dark) body {
+    background-color: #f8fafc;
+    background-image:
+      radial-gradient(1200px 500px at 50% -120px, rgba(16, 185, 129, 0.05), transparent 70%),
+      radial-gradient(900px 400px at 85% 60px, rgba(14, 165, 233, 0.03), transparent 60%);
+    background-attachment: fixed;
+    color: #1e293b;
+  }
+
+  .dark body {
+    background-color: #070b14;
+    background-image:
+      radial-gradient(1200px 500px at 50% -120px, rgba(16, 185, 129, 0.08), transparent 70%),
+      radial-gradient(900px 400px at 85% 60px, rgba(56, 189, 248, 0.04), transparent 60%);
+    background-attachment: fixed;
+    color: #e2e8f0;
+  }
+
+  .light .text-white, :root:not(.dark) .text-white {
+    color: #0f172a !important;
+  }
+
+  .dark .text-white {
+    color: #ffffff !important;
   }
 
   code, pre, .font-mono {

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Code2,
   Copy,
   Cpu,
@@ -72,6 +73,7 @@ import {
   type AdrDocument,
   type QuizQuestion,
 } from '../data/softwareEngineering';
+import { CHAPTER_QUIZZES } from '../data/chapterQuizzes';
 import { Button, Page, PageHeader, Section } from './ui';
 
 const STAGE_THEMES: Record<string, {
@@ -160,7 +162,14 @@ export const SoftwareEngineeringView: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   const openTopic = (lessonId: string) => {
+    const idx = ENGINEERING_LESSONS.findIndex(l => l.id === lessonId);
+    if (idx > 0 && !isChapterUnlocked(idx)) {
+      const prevLesson = ENGINEERING_LESSONS[idx - 1];
+      setLockedNotice(`🔒 Chapter Locked: You must complete and pass Chapter #${idx}: "${prevLesson.title}" with at least 50% score on the assessment to unlock this chapter.`);
+      return;
+    }
     setActiveTopicId(lessonId);
+    setLockedNotice(null);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.set('topic', lessonId);
@@ -201,6 +210,188 @@ export const SoftwareEngineeringView: React.FC = () => {
       return {};
     }
   });
+
+  // --- Video Watching & Chapter Assessment Progression State ---
+  const [videoWatchedMap, setVideoWatchedMap] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_video_watched100');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [videoProgress, setVideoProgress] = useState<Record<string, number>>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_video_progress');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [quizAttempts, setQuizAttempts] = useState<Record<string, number>>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_quiz_attempts');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [passedChapters, setPassedChapters] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_chapters_passed');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [chapterScores, setChapterScores] = useState<Record<string, number>>(() => {
+    try {
+      const saved = localStorage.getItem('devpulse_chapter_scores');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [selectedQuizAnswers, setSelectedQuizAnswers] = useState<Record<string, string>>({});
+  const [quizSubmittedMap, setQuizSubmittedMap] = useState<Record<string, boolean>>({});
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+
+  // Chapter 0 is unlocked by default. Chapter i is unlocked ONLY if Chapter i - 1 has passed!
+  const isChapterUnlocked = (lessonIndex: number): boolean => {
+    if (lessonIndex <= 0) return true;
+    const prevLesson = ENGINEERING_LESSONS[lessonIndex - 1];
+    return Boolean(passedChapters[prevLesson.id]);
+  };
+
+  const handleCompleteVideo = (lessonId: string) => {
+    setVideoWatchedMap(prev => {
+      const next = { ...prev, [lessonId]: true };
+      try { localStorage.setItem('devpulse_video_watched100', JSON.stringify(next)); } catch {}
+      return next;
+    });
+
+    setVideoProgress(prev => {
+      const next = { ...prev, [lessonId]: 100 };
+      try { localStorage.setItem('devpulse_video_progress', JSON.stringify(next)); } catch {}
+      return next;
+    });
+
+    // If previously failed 2 attempts, re-watching resets attempts!
+    if ((quizAttempts[lessonId] || 0) >= 2) {
+      setQuizAttempts(prev => {
+        const next = { ...prev, [lessonId]: 0 };
+        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
+        return next;
+      });
+      setQuizSubmittedMap(prev => ({ ...prev, [lessonId]: false }));
+      setSelectedQuizAnswers({});
+    }
+
+    try {
+      confetti({
+        particleCount: 50,
+        spread: 60,
+        origin: { y: 0.6 },
+        colors: ['#34d399', '#38bdf8', '#fbbf24']
+      });
+    } catch {}
+
+    const el = document.getElementById('chapter-assessment-section');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSelectChapterOption = (qId: string, optId: string) => {
+    if (quizSubmittedMap[activeTopicId || ''] && passedChapters[activeTopicId || '']) return;
+    setSelectedQuizAnswers(prev => ({ ...prev, [qId]: optId }));
+  };
+
+  const handleSubmitChapterQuiz = (lessonId: string) => {
+    const questions = CHAPTER_QUIZZES[lessonId] || [];
+    if (questions.length === 0) return;
+
+    const unanswered = questions.some(q => !selectedQuizAnswers[q.id]);
+    if (unanswered) {
+      alert(`Please answer all ${questions.length} questions before submitting.`);
+      return;
+    }
+
+    const correctCount = questions.filter(q => {
+      const selected = selectedQuizAnswers[q.id];
+      const correctOpt = q.options.find(o => o.isCorrect);
+      return selected === correctOpt?.id;
+    }).length;
+
+    const score = Math.round((correctCount / questions.length) * 100);
+    const passed = score >= 50;
+
+    setChapterScores(prev => {
+      const next = { ...prev, [lessonId]: Math.max(score, prev[lessonId] || 0) };
+      try { localStorage.setItem('devpulse_chapter_scores', JSON.stringify(next)); } catch {}
+      return next;
+    });
+
+    setQuizSubmittedMap(prev => ({ ...prev, [lessonId]: true }));
+
+    if (passed) {
+      setPassedChapters(prev => {
+        const next = { ...prev, [lessonId]: true };
+        try { localStorage.setItem('devpulse_chapters_passed', JSON.stringify(next)); } catch {}
+        return next;
+      });
+
+      setMasteredLessons(prev => {
+        const next = { ...prev, [lessonId]: true };
+        try { localStorage.setItem('devpulse_se_mastered', JSON.stringify(next)); } catch {}
+        return next;
+      });
+
+      setQuizAttempts(prev => {
+        const next = { ...prev, [lessonId]: 0 };
+        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
+        return next;
+      });
+
+      try {
+        confetti({
+          particleCount: 110,
+          spread: 80,
+          origin: { y: 0.5 },
+          colors: ['#34d399', '#10b981', '#38bdf8', '#fbbf24', '#c084fc']
+        });
+      } catch {}
+    } else {
+      const nextAtt = (quizAttempts[lessonId] || 0) + 1;
+      setQuizAttempts(prev => {
+        const next = { ...prev, [lessonId]: nextAtt };
+        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
+        return next;
+      });
+
+      if (nextAtt >= 2) {
+        // Lockout! Reset watch status so student must re-watch
+        setVideoWatchedMap(prev => {
+          const next = { ...prev, [lessonId]: false };
+          try { localStorage.setItem('devpulse_video_watched100', JSON.stringify(next)); } catch {}
+          return next;
+        });
+        setVideoProgress(prev => {
+          const next = { ...prev, [lessonId]: 0 };
+          try { localStorage.setItem('devpulse_video_progress', JSON.stringify(next)); } catch {}
+          return next;
+        });
+      }
+    }
+  };
+
+  const handleRetryQuiz = (lessonId: string) => {
+    setSelectedQuizAnswers({});
+    setQuizSubmittedMap(prev => ({ ...prev, [lessonId]: false }));
+  };
 
   const toggleMastery = (lessonId: string) => {
     setMasteredLessons(prev => {
@@ -562,33 +753,78 @@ export const SoftwareEngineeringView: React.FC = () => {
 
       {/* SECTION 1: TOPICS SECTION (WITH REDIRECT & BACK BUTTON BEHAVIOR) */}
       <section id="curriculum-section" className="mb-14 scroll-mt-6">
+        {lockedNotice && (
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-950/40 p-4 text-xs text-amber-200 shadow-xl backdrop-blur-sm">
+            <div className="flex items-center gap-2.5">
+              <Lock className="h-4.5 w-4.5 shrink-0 text-amber-400" />
+              <span className="font-medium">{lockedNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLockedNotice(null)}
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* If a topic is opened, show the DEDICATED TOPIC DETAIL VIEW with prominent BACK BUTTON */}
         {activeLesson ? (
+          currentTopicIndex > 0 && !isChapterUnlocked(currentTopicIndex) ? (
+            <div className="diagram-reveal rounded-3xl border border-amber-500/30 bg-slate-900/80 p-8 sm:p-12 text-center shadow-2xl backdrop-blur-md">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mb-4 shadow-sm">
+                <Lock className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white">Chapter Locked</h2>
+              <p className="mt-2 text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                No student can move to the next task until passing the previous module's test with at least 50%. Complete and pass Chapter #{currentTopicIndex}: <strong className="text-white">{prevTopic?.title}</strong> to unlock this module.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                {prevTopic && (
+                  <button
+                    type="button"
+                    onClick={() => openTopic(prevTopic.id)}
+                    className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/20"
+                  >
+                    Go to Chapter #{currentTopicIndex}: {prevTopic.title}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeTopic}
+                  className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-600 hover:text-white"
+                >
+                  View All Chapters
+                </button>
+              </div>
+            </div>
+          ) : (
           <article
             key={activeLesson.id}
             aria-live="polite"
-            className="diagram-reveal rounded-2xl border border-emerald-500/30 bg-slate-900/80 p-6 sm:p-8 shadow-2xl"
+            className="diagram-reveal rounded-3xl border border-slate-800/80 bg-slate-900/60 p-6 sm:p-10 shadow-2xl backdrop-blur-md"
           >
             {/* TOP BAR WITH NAVIGATION, SHARE & MASTERY */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
               <button
                 type="button"
                 onClick={closeTopic}
-                className="group inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-emerald-400 hover:bg-slate-800 hover:text-white"
+                className="group inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all duration-200 hover:border-emerald-400 hover:bg-slate-800 hover:text-white shadow-sm"
               >
                 <ArrowLeft className="h-4 w-4 text-emerald-400 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden="true" />
                 <span>Back to All Topics</span>
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-lg border ${STAGE_THEMES[activeLesson.stage]?.badgeBorder || 'border-emerald-500/30'} ${STAGE_THEMES[activeLesson.stage]?.badgeBg || 'bg-emerald-500/10'} px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${STAGE_THEMES[activeLesson.stage]?.badgeText || 'text-emerald-300'}`}>
+                <span className={`rounded-xl border ${STAGE_THEMES[activeLesson.stage]?.badgeBorder || 'border-emerald-500/30'} ${STAGE_THEMES[activeLesson.stage]?.badgeBg || 'bg-emerald-500/10'} px-3 py-1 text-xs font-semibold uppercase tracking-wider ${STAGE_THEMES[activeLesson.stage]?.badgeText || 'text-emerald-300'}`}>
                   {activeLesson.stage}
                 </span>
 
                 <button
                   type="button"
                   onClick={() => handleCopyTopicLink(activeLesson.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition-colors shadow-sm"
                   title="Copy permanent shareable link to this topic"
                 >
                   {copiedLink ? (
@@ -607,10 +843,10 @@ export const SoftwareEngineeringView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleMastery(activeLesson.id)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     masteredLessons[activeLesson.id]
-                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 font-semibold shadow-sm'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-emerald-500/40 hover:text-white'
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-md shadow-emerald-950/40'
+                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-emerald-500/40 hover:text-white shadow-sm'
                   }`}
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
@@ -620,37 +856,37 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* TOPIC HEADER */}
-            <div className="mt-6">
-              <div className="flex items-center gap-2 text-xs font-mono text-slate-500">
-                <span>MODULE #{String(currentTopicIndex + 1).padStart(2, '0')}</span>
+            <div className="mt-8">
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+                <span className="rounded bg-slate-950 px-2 py-0.5 border border-slate-800 text-slate-300 font-bold">MODULE #{String(currentTopicIndex + 1).padStart(2, '0')}</span>
                 <span>•</span>
-                <span className="text-emerald-400">{activeLesson.stage}</span>
+                <span className="text-emerald-400 font-medium">{activeLesson.stage}</span>
               </div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
                 {activeLesson.title}
               </h1>
-              <p className="mt-2 text-sm font-medium leading-6 text-emerald-300/90">
+              <p className="mt-3 text-sm sm:text-base font-normal leading-relaxed text-slate-300 max-w-3xl">
                 {activeLesson.summary}
               </p>
             </div>
 
             {/* ON-SCREEN PLAYABLE VIDEO LECTURE */}
-            <div className={`mt-6 rounded-2xl border transition-all duration-300 ${
+            <div className={`mt-8 rounded-2xl border transition-all duration-300 ${
               isTheaterMode
                 ? 'border-emerald-500/50 bg-slate-950/95 p-4 sm:p-6 shadow-2xl ring-1 ring-emerald-500/30'
-                : 'border-emerald-500/30 bg-slate-950/75 p-4 sm:p-5 shadow-xl'
+                : 'border-slate-800/80 bg-slate-950/75 p-4 sm:p-6 shadow-xl'
             }`}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
-                    <Video className="h-4 w-4" aria-hidden="true" />
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-sm">
+                    <Video className="h-4.5 w-4.5" aria-hidden="true" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-xs font-bold uppercase tracking-wider text-white">
                         On-Screen Video Lecture
                       </h2>
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
                         Playable
                       </span>
                     </div>
@@ -665,17 +901,17 @@ export const SoftwareEngineeringView: React.FC = () => {
                     href={activeLesson.youtubeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400 hover:bg-slate-800 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/90 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400 hover:bg-slate-800 hover:text-white shadow-sm"
                     title="Open on YouTube (video, playlist, or search queries)"
                   >
                     <span>Open on YouTube</span>
-                    <ExternalLink className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                    <ExternalLink className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                   </a>
 
                   <button
                     type="button"
                     onClick={() => setIsTheaterMode(prev => !prev)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white shadow-sm"
                     title={isTheaterMode ? 'Switch to Standard player size' : 'Expand to Cinema/Theater player mode'}
                   >
                     {isTheaterMode ? (
@@ -694,7 +930,7 @@ export const SoftwareEngineeringView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsVideoExpanded(prev => !prev)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white shadow-sm"
                     aria-label={isVideoExpanded ? 'Minimize video player' : 'Expand video player'}
                   >
                     {isVideoExpanded ? 'Minimize' : 'Expand Video'}
@@ -704,8 +940,8 @@ export const SoftwareEngineeringView: React.FC = () => {
 
               {isVideoExpanded ? (
                 <div className="space-y-3">
-                  <div className={`relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black shadow-2xl transition-all duration-300 ${
-                    isTheaterMode ? 'max-h-[72vh]' : ''
+                  <div className={`relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-black shadow-2xl transition-all duration-300 ${
+                    isTheaterMode ? 'max-h-[74vh]' : ''
                   }`}>
                     <iframe
                       key={activeLesson.youtubeVideoId}
@@ -718,26 +954,36 @@ export const SoftwareEngineeringView: React.FC = () => {
                     />
                   </div>
 
-                  {/* Video footer bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/40 px-3 py-2 text-xs">
-                    <span className="text-[11px] text-slate-400">
-                      Watching on-screen. You can also click <strong className="text-slate-300">Open on YouTube</strong> above for extended playlists, transcripts, and related courses.
-                    </span>
-
-                    {nextTopic && (
-                      <button
-                        type="button"
-                        onClick={() => openTopic(nextTopic.id)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors ml-auto"
-                      >
-                        <span>Next Topic: {nextTopic.title}</span>
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </button>
+                  {/* Video footer bar with 100% Watch Progress */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-xs">
+                    {videoWatchedMap[activeLesson.id] ? (
+                      <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Video Watched (100%) — Chapter Assessment Unlocked!</span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-3 w-full">
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <Clock className="h-4 w-4 text-amber-400" />
+                          <span>
+                            {(quizAttempts[activeLesson.id] || 0) >= 2
+                              ? '⛔ 2 attempts failed. You must re-watch the video 100% to attempt the test again.'
+                              : 'Watch video to 100% to unlock the Chapter Assessment MCQs.'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCompleteVideo(activeLesson.id)}
+                          className="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 hover:text-white transition-all shadow-sm"
+                        >
+                          Mark 100% Watched (Unlock Test)
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-xl border border-slate-800/60 bg-slate-900/40 p-3 text-xs text-slate-300">
+                <div className="flex items-center justify-between rounded-xl border border-slate-800/60 bg-slate-900/40 p-3.5 text-xs text-slate-300">
                   <span className="flex items-center gap-2">
                     <Play className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                     <span>Video player is minimized. Click Expand Video to watch directly on screen.</span>
@@ -754,21 +1000,22 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* COMPREHENSIVE EXPLANATION */}
-            <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/50 p-5 sm:p-6 text-sm leading-7 text-slate-200">
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Deep Architectural Overview
-              </h3>
-              <p>{activeLesson.explanation}</p>
+            <div className="mt-8 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-6 sm:p-7 text-sm sm:text-base leading-relaxed text-slate-200 shadow-inner">
+              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <BookOpen className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                <span>Deep Architectural Overview</span>
+              </div>
+              <p className="text-slate-300 leading-relaxed">{activeLesson.explanation}</p>
             </div>
 
             {/* CORE ARCHITECTURAL PRINCIPLES */}
-            <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/40 p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            <div className="mt-8 rounded-2xl border border-slate-800/80 bg-slate-950/40 p-6">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                 Core Architectural Invariants & Takeaways
               </h3>
-              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {activeLesson.takeaways.map((takeaway, tIdx) => (
-                  <li key={tIdx} className="flex items-start gap-2.5 rounded-lg border border-slate-800/80 bg-slate-900/60 p-3 text-xs leading-5 text-slate-200">
+                  <li key={tIdx} className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-900/70 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-200 hover:border-emerald-500/40 transition-colors shadow-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                     <span>{takeaway}</span>
                   </li>
@@ -777,26 +1024,26 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* REAL WORLD PATTERN & COMMON PITFALLS */}
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {activeLesson.realWorldExample && (
-                <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/15 p-4 sm:p-5">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                <div className="rounded-2xl border border-cyan-500/20 bg-cyan-950/15 p-5 sm:p-6 shadow-sm">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
                     <Globe className="h-4 w-4" aria-hidden="true" />
                     <span>Industry Real-World Architecture</span>
                   </div>
-                  <p className="mt-2 text-xs leading-6 text-slate-300">{activeLesson.realWorldExample}</p>
+                  <p className="mt-3 text-xs sm:text-sm leading-relaxed text-slate-300">{activeLesson.realWorldExample}</p>
                 </div>
               )}
 
               {activeLesson.commonPitfalls && activeLesson.commonPitfalls.length > 0 && (
-                <div className="rounded-xl border border-amber-500/20 bg-amber-950/15 p-4 sm:p-5">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                <div className="rounded-2xl border border-amber-500/20 bg-amber-950/15 p-5 sm:p-6 shadow-sm">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
                     <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     <span>Common Anti-Patterns to Avoid</span>
                   </div>
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-3 space-y-2">
                     {activeLesson.commonPitfalls.map((pitfall, pIdx) => (
-                      <li key={pIdx} className="text-xs leading-5 text-amber-200/90">
+                      <li key={pIdx} className="text-xs sm:text-sm leading-relaxed text-amber-200/90">
                         • {pitfall}
                       </li>
                     ))}
@@ -806,45 +1053,238 @@ export const SoftwareEngineeringView: React.FC = () => {
             </div>
 
             {/* PRACTICE DELIVERABLE CHALLENGE */}
-            <div className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+            <div className="mt-8 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-slate-900/50 to-teal-950/30 p-6 sm:p-7 shadow-lg">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                 Staff Engineer Practice Challenge
               </span>
-              <p className="mt-2 text-xs leading-6 text-emerald-100">{activeLesson.practice}</p>
+              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-emerald-100/95">{activeLesson.practice}</p>
+            </div>
+
+            {/* CHAPTER MASTERY ASSESSMENT (MCQS) */}
+            <div id="chapter-assessment-section" className="mt-8 rounded-3xl border border-slate-800/80 bg-slate-950/70 p-6 sm:p-8 shadow-xl backdrop-blur-sm">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                    <HelpCircle className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+                        Chapter Mastery Assessment (Video MCQs)
+                      </h3>
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+                        Passing: ≥ 50%
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Verify your architectural understanding. You must score ≥ 50% to unlock the next chapter.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {passedChapters[activeLesson.id] ? (
+                    <span className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      <span>Passed ({chapterScores[activeLesson.id] || 100}%)</span>
+                    </span>
+                  ) : (
+                    <span className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300">
+                      Attempt {(quizAttempts[activeLesson.id] || 0) + 1} of 2
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {!videoWatchedMap[activeLesson.id] ? (
+                /* KNOWLEDGE GATE LOCKED CARD */
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-6 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 mb-3 border border-amber-500/30 shadow-sm">
+                    <Lock className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <h4 className="text-base font-bold text-white">Video Knowledge Gate Locked</h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300 max-w-md mx-auto">
+                    {(quizAttempts[activeLesson.id] || 0) >= 2 ? (
+                      <span className="text-amber-200 font-semibold">
+                        ⛔ Maximum 2 failed attempts reached. Per curriculum rules, you must re-watch the video 100% to unlock the test again.
+                      </span>
+                    ) : (
+                      <span>
+                        Watch 100% of the video lecture above to unlock the Chapter Assessment MCQs.
+                      </span>
+                    )}
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleCompleteVideo(activeLesson.id)}
+                      className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-sm"
+                    >
+                      I Watched 100% (Unlock Assessment)
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* ASSESSMENT QUESTIONS */
+                <div className="space-y-6">
+                  {(CHAPTER_QUIZZES[activeLesson.id] || []).map((qItem, qIdx) => {
+                    const isSubmitted = Boolean(quizSubmittedMap[activeLesson.id] || passedChapters[activeLesson.id]);
+                    const selectedOpt = selectedQuizAnswers[qItem.id];
+                    const correctOpt = qItem.options.find(o => o.isCorrect);
+
+                    return (
+                      <div key={qItem.id} className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-5 sm:p-6 shadow-sm">
+                        <div className="mb-2 text-xs font-bold text-emerald-400">
+                          QUESTION {qIdx + 1} OF {(CHAPTER_QUIZZES[activeLesson.id] || []).length}
+                        </div>
+                        <div className="text-xs text-slate-400 italic mb-2">
+                          Scenario: {qItem.scenario}
+                        </div>
+                        <h4 className="text-sm font-semibold text-white mb-4">
+                          {qItem.question}
+                        </h4>
+
+                        <div className="space-y-2">
+                          {qItem.options.map(opt => {
+                            const isSelected = selectedOpt === opt.id;
+                            let optStyle = 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700';
+
+                            if (isSubmitted) {
+                              if (opt.isCorrect) {
+                                optStyle = 'border-emerald-500/60 bg-emerald-950/30 text-emerald-200 font-semibold';
+                              } else if (isSelected && !opt.isCorrect) {
+                                optStyle = 'border-rose-500/60 bg-rose-950/30 text-rose-200';
+                              } else {
+                                optStyle = 'border-slate-800/60 bg-slate-950/40 text-slate-500';
+                              }
+                            } else if (isSelected) {
+                              optStyle = 'border-emerald-400/80 bg-emerald-500/15 text-white font-medium';
+                            }
+
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                disabled={isSubmitted}
+                                onClick={() => handleSelectChapterOption(qItem.id, opt.id)}
+                                className={`w-full rounded-xl border p-3.5 text-left text-xs transition-all flex items-start gap-3 ${optStyle}`}
+                              >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-700 text-[10px] font-bold">
+                                  {isSelected ? '✓' : opt.id.replace('o', '')}
+                                </span>
+                                <span className="flex-1">{opt.text}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isSubmitted && (
+                          <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs text-slate-300">
+                            <span className="font-bold text-emerald-400">Explanation: </span>
+                            {(selectedOpt && qItem.options.find(o => o.id === selectedOpt)?.explanation) || correctOpt?.explanation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* SUBMIT / RETRY ACTIONS */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
+                    {!quizSubmittedMap[activeLesson.id] && !passedChapters[activeLesson.id] ? (
+                      <button
+                        type="button"
+                        onClick={() => handleSubmitChapterQuiz(activeLesson.id)}
+                        className="rounded-xl bg-emerald-500 px-6 py-3 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20"
+                      >
+                        Submit Chapter Assessment (Required: ≥ 50%)
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-3 w-full justify-between">
+                        {passedChapters[activeLesson.id] ? (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="text-xs font-bold text-emerald-400">
+                              🏆 Score: {chapterScores[activeLesson.id] || 100}% — PASSED! Next Chapter is Unlocked.
+                            </span>
+                            {nextTopic && (
+                              <button
+                                type="button"
+                                onClick={() => openTopic(nextTopic.id)}
+                                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/20"
+                              >
+                                Advance to Next Chapter: {nextTopic.title} →
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-3">
+                            {(quizAttempts[activeLesson.id] || 0) < 2 ? (
+                              <>
+                                <span className="text-xs text-amber-300 font-semibold">
+                                  Score: {chapterScores[activeLesson.id] || 0}% (Failed Attempt 1 of 2. Required: ≥50%)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRetryQuiz(activeLesson.id)}
+                                  className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 shadow-md"
+                                >
+                                  Retry Assessment (Attempt 2)
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-xs text-rose-300 font-semibold">
+                                  ⛔ Failed 2 attempts (Score: {chapterScores[activeLesson.id] || 0}%). You must re-watch the video 100% to unlock another attempt.
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCompleteVideo(activeLesson.id)}
+                                  className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                                >
+                                  Re-Watch & Unlock Test ↺
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* AUTHORITATIVE REFERENCE STANDARDS */}
-            <div className="mt-6 border-t border-slate-800 pt-5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="mt-8 border-t border-slate-800/80 pt-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Authoritative Primary Standards & Specifications
               </span>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2.5">
                 {ENGINEERING_REFERENCES.filter(r => activeLesson.referenceIds.includes(r.id)).map(ref => (
                   <a
                     key={ref.id}
                     href={ref.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2 text-xs text-emerald-300 transition-all hover:border-emerald-400 hover:bg-slate-900 hover:text-white shadow-sm"
                   >
-                    <span className="font-semibold">{ref.publisher}:</span>
+                    <span className="font-bold text-slate-200">{ref.publisher}:</span>
                     <span>{ref.title.split(',')[0]}</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    <ExternalLink className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                   </a>
                 ))}
               </div>
             </div>
 
             {/* BOTTOM TOPIC NAVIGATION FOOTER */}
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-5">
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-6">
               <div>
                 {prevTopic ? (
                   <button
                     type="button"
                     onClick={() => openTopic(prevTopic.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-700 hover:text-white shadow-sm transition-all"
                   >
-                    <ChevronRight className="h-4 w-4 rotate-180" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 rotate-180 text-emerald-400" aria-hidden="true" />
                     <span>Previous: {prevTopic.title}</span>
                   </button>
                 ) : <div />}
@@ -853,27 +1293,39 @@ export const SoftwareEngineeringView: React.FC = () => {
               <button
                 type="button"
                 onClick={closeTopic}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-100 hover:border-emerald-400 hover:bg-slate-700"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-100 hover:border-emerald-400 hover:bg-slate-700 shadow-sm transition-all"
               >
-                <ArrowLeft className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Back to Topics section</span>
+                <ArrowLeft className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                <span>Back to All Topics</span>
               </button>
 
               <div>
                 {nextTopic ? (
-                  <button
-                    type="button"
-                    onClick={() => openTopic(nextTopic.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
-                  >
-                    <span>Next: {nextTopic.title}</span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  passedChapters[activeLesson.id] ? (
+                    <button
+                      type="button"
+                      onClick={() => openTopic(nextTopic.id)}
+                      className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:border-emerald-400 hover:text-white shadow-sm transition-all"
+                    >
+                      <span>Next: {nextTopic.title}</span>
+                      <ChevronRight className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-2.5 text-xs font-medium text-slate-500 cursor-not-allowed opacity-60"
+                      title="Next chapter is locked until you pass the current chapter test with ≥ 50%"
+                    >
+                      <Lock className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Next Chapter Locked (Pass with ≥50%)</span>
+                    </button>
+                  )
                 ) : <div />}
               </div>
             </div>
           </article>
-        ) : (
+        )) : (
           /* TOPICS GRID VIEW */
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
@@ -955,13 +1407,20 @@ export const SoftwareEngineeringView: React.FC = () => {
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {stageLessons.map(lesson => {
                         const isMastered = Boolean(masteredLessons[lesson.id]);
+                        const isPassed = Boolean(passedChapters[lesson.id]);
                         const globalIdx = ENGINEERING_LESSONS.findIndex(l => l.id === lesson.id);
+                        const isUnlocked = isChapterUnlocked(globalIdx);
+
                         return (
                           <button
                             key={lesson.id}
                             type="button"
                             onClick={() => openTopic(lesson.id)}
-                            className={`group relative flex min-h-28 flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 text-left transition-all duration-200 hover:-translate-y-1 ${theme.cardBorderHover} hover:bg-slate-900/90 hover:shadow-xl`}
+                            className={`group relative flex min-h-28 flex-col justify-between rounded-xl border p-4 text-left transition-all duration-200 ${
+                              !isUnlocked
+                                ? 'border-slate-800/40 bg-slate-900/25 opacity-60 cursor-not-allowed'
+                                : `border-slate-800/90 bg-slate-900/50 hover:-translate-y-1 ${theme.cardBorderHover} hover:bg-slate-900/90 hover:shadow-xl`
+                            }`}
                           >
                             <div>
                               <div className="flex items-center justify-between gap-2">
@@ -969,14 +1428,19 @@ export const SoftwareEngineeringView: React.FC = () => {
                                   #{String(globalIdx + 1).padStart(2, '0')}
                                 </span>
                                 <div className="flex items-center gap-1.5">
-                                  {lesson.youtubeVideoId && (
-                                    <span className={`flex items-center gap-1 rounded-md ${theme.badgeBg} ${theme.badgeBorder} border px-1.5 py-0.5 text-[9px] font-semibold ${theme.badgeText}`} title="Includes on-screen video lecture">
-                                      <Video className="h-2.5 w-2.5" aria-hidden="true" /> Video
+                                  {!isUnlocked && (
+                                    <span className="flex items-center gap-1 rounded-md bg-slate-800/80 px-1.5 py-0.5 text-[9px] font-semibold text-slate-400 border border-slate-700/60">
+                                      <Lock className="h-2.5 w-2.5 text-amber-400/80" /> Locked
                                     </span>
                                   )}
-                                  {isMastered && (
+                                  {isPassed && (
                                     <span className="flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
-                                      <Check className="h-2.5 w-2.5" aria-hidden="true" /> Mastered
+                                      <Check className="h-2.5 w-2.5" /> Passed
+                                    </span>
+                                  )}
+                                  {lesson.youtubeVideoId && isUnlocked && !isPassed && (
+                                    <span className={`flex items-center gap-1 rounded-md ${theme.badgeBg} ${theme.badgeBorder} border px-1.5 py-0.5 text-[9px] font-semibold ${theme.badgeText}`} title="Includes on-screen video lecture">
+                                      <Video className="h-2.5 w-2.5" /> Video
                                     </span>
                                   )}
                                 </div>
@@ -989,11 +1453,18 @@ export const SoftwareEngineeringView: React.FC = () => {
                               </span>
                             </div>
 
-                            <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-emerald-400 border-t border-slate-800/60 pt-2.5">
-                              <span className="flex items-center gap-1 opacity-90 transition-opacity group-hover:opacity-100">
-                                <span>Watch Video & Notes</span>
-                                <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                              </span>
+                            <div className="mt-3 flex items-center justify-between text-[10px] font-semibold border-t border-slate-800/60 pt-2.5">
+                              {isUnlocked ? (
+                                <span className="flex items-center gap-1 text-emerald-400 opacity-90 transition-opacity group-hover:opacity-100">
+                                  <span>Watch Video & Test</span>
+                                  <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                                </span>
+                              ) : (
+                                <span className="flex items-center gap-1 text-slate-500">
+                                  <Lock className="h-3 w-3 text-slate-500" />
+                                  <span>Pass Ch #{globalIdx} First</span>
+                                </span>
+                              )}
                               {lesson.videoChannel && (
                                 <span className="font-mono text-[9px] text-slate-500 truncate max-w-[110px]" title={lesson.videoChannel}>
                                   {lesson.videoChannel.split(' / ')[0]}
