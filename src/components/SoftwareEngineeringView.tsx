@@ -1159,8 +1159,8 @@ export const SoftwareEngineeringView: React.FC = () => {
 
                             let btnStyle = 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500';
                             if (isSubmitted) {
-                              if (isCorrect) btnStyle = 'border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold';
-                              else if (isWrong) btnStyle = 'border-rose-500 bg-rose-500/20 text-rose-300 font-bold';
+                              if (isCorrect) btnStyle = 'border-green-600 bg-green-500/15 text-green-800 dark:border-green-500 dark:bg-green-500/20 dark:text-green-300 font-bold';
+                              else if (isWrong) btnStyle = 'border-rose-600 bg-rose-500/15 text-rose-800 dark:border-rose-500 dark:bg-rose-500/20 dark:text-rose-300 font-bold';
                               else btnStyle = 'border-slate-800 bg-slate-900 text-slate-500';
                             } else if (isAnswered) {
                               btnStyle = 'border-blue-500 bg-blue-500/20 text-blue-900 dark:text-blue-300 font-bold shadow-sm';
@@ -1218,14 +1218,17 @@ export const SoftwareEngineeringView: React.FC = () => {
 
                             if (isSubmitted) {
                               if (opt.isCorrect) {
-                                optStyle = 'border-emerald-500/60 bg-emerald-950/30 text-emerald-200 font-semibold';
+                                optStyle = 'border-green-600/60 bg-green-500/15 text-green-800 dark:border-green-500/60 dark:bg-green-500/15 dark:text-green-300 font-semibold';
                               } else if (isSelected && !opt.isCorrect) {
-                                optStyle = 'border-rose-500/60 bg-rose-950/30 text-rose-200';
+                                optStyle = 'border-rose-600/60 bg-rose-500/15 text-rose-800 dark:border-rose-500/60 dark:bg-rose-500/15 dark:text-rose-300 font-semibold';
                               } else {
                                 optStyle = 'border-slate-800/60 bg-slate-950/40 text-slate-500';
                               }
                             } else if (isSelected) {
-                              optStyle = 'border-emerald-400/80 bg-emerald-500/15 text-white font-medium';
+                              // Instant feedback: chosen answer is green when correct, red when wrong.
+                              optStyle = opt.isCorrect
+                                ? 'border-green-600 bg-green-500/15 text-green-800 dark:border-green-500/60 dark:bg-green-500/20 dark:text-green-300 font-semibold shadow-sm'
+                                : 'border-rose-600 bg-rose-500/15 text-rose-800 dark:border-rose-500/60 dark:bg-rose-500/20 dark:text-rose-300 font-semibold shadow-sm';
                             }
 
                             return (
@@ -1237,7 +1240,7 @@ export const SoftwareEngineeringView: React.FC = () => {
                                 className={`w-full rounded-xl border p-3.5 text-left text-xs transition-all flex items-start gap-3 ${optStyle}`}
                               >
                                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-700 text-[10px] font-bold">
-                                  {isSelected ? '✓' : opt.id.replace('o', '')}
+                                  {isSelected ? (opt.isCorrect ? '✓' : '✕') : isSubmitted && opt.isCorrect ? '✓' : opt.id.replace('o', '')}
                                 </span>
                                 <span className="flex-1">{opt.text}</span>
                               </button>
@@ -2417,9 +2420,9 @@ export const SoftwareEngineeringView: React.FC = () => {
                     let style = 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700';
                     if (selectedOptId) {
                       if (opt.isCorrect) {
-                        style = 'border-emerald-500 bg-emerald-950/40 text-emerald-200';
+                        style = 'border-green-600/60 bg-green-500/15 text-green-800 dark:border-green-500 dark:bg-green-500/15 dark:text-green-300 font-semibold';
                       } else if (isChosen && !opt.isCorrect) {
-                        style = 'border-rose-500 bg-rose-950/40 text-rose-200';
+                        style = 'border-rose-600/60 bg-rose-500/15 text-rose-800 dark:border-rose-500 dark:bg-rose-500/15 dark:text-rose-300 font-semibold';
                       }
                     }
 
@@ -2445,8 +2448,8 @@ export const SoftwareEngineeringView: React.FC = () => {
                   <div
                     className={`mt-3 rounded-lg border p-3 text-xs leading-5 ${
                       selectedOpt.isCorrect
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                        : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                        ? 'border-green-600/40 bg-green-500/10 text-green-800 dark:border-green-500/40 dark:bg-green-500/10 dark:text-green-200'
+                        : 'border-amber-600/40 bg-amber-500/10 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200'
                     }`}
                   >
                     <span className="font-semibold">{selectedOpt.isCorrect ? '✓ Correct! ' : '✕ Explanation: '}</span>

@@ -9,6 +9,9 @@
  */
 
 import type * as app from "../app.js";
+import type * as auth from "../auth.js";
+import type * as http from "../http.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -18,6 +21,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   app: typeof app;
+  auth: typeof auth;
+  http: typeof http;
+  users: typeof users;
 }>;
 
 /**
@@ -46,4 +52,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
+};

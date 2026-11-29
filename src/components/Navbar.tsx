@@ -2,6 +2,7 @@ import React from 'react';
 import { Flame, Moon, Smartphone, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NAV_ITEMS, PAGE_SECTION, SECTION_HOME, TAB_PAGES } from '../utils/routes';
+import { GoogleAuthButton } from './GoogleAuthButton';
 
 /**
  * One row, five destinations, plus the account link. Secondary pages are
@@ -16,10 +17,12 @@ export const Navbar: React.FC = () => {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 pt-3.5 sm:px-8">
         <a href={TAB_PAGES.tracks} className="group flex items-center gap-1.5 text-white">
           <span className="text-base font-bold tracking-tight text-white group-hover:text-emerald-300 transition-colors">devpulse</span>
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(37,99,235,0.55)] dark:shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
         </a>
 
         <div className="flex items-center gap-2">
+          <GoogleAuthButton />
+
           <button
             type="button"
             onClick={toggleTheme}

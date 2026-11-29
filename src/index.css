@@ -15,11 +15,19 @@
   --slate-900: #ffffff;
   --slate-950: #f8fafc;
 
-  /* Dark Blue high-contrast text and accents in light mode per user instruction */
+  /* Dark Blue high-contrast text and accents in light mode per user instruction.
+     Every emerald shade is remapped so no low-contrast green text/tints remain. */
+  --emerald-50: #1d4ed8;
+  --emerald-100: #1e3a8a;
+  --emerald-200: #1e3a8a;
   --emerald-300: #1e3a8a;
   --emerald-400: #1e40af;
   --emerald-500: #1d4ed8;
   --emerald-600: #172554;
+  --emerald-700: #93c5fd;
+  --emerald-800: #bfdbfe;
+  --emerald-900: #dbeafe;
+  --emerald-950: #eff6ff;
 
   --cyan-300: #0284c7;
   --cyan-400: #0ea5e9;
@@ -46,10 +54,17 @@
   --slate-900: #0f172a;
   --slate-950: #070b14;
 
+  --emerald-50: #ecfdf5;
+  --emerald-100: #d1fae5;
+  --emerald-200: #a7f3d0;
   --emerald-300: #6ee7b7;
   --emerald-400: #34d399;
   --emerald-500: #10b981;
   --emerald-600: #059669;
+  --emerald-700: #047857;
+  --emerald-800: #065f46;
+  --emerald-900: #064e3b;
+  --emerald-950: #022c22;
 
   --cyan-300: #67e8f9;
   --cyan-400: #22d3ee;
@@ -78,10 +93,17 @@
   --color-slate-900: var(--slate-900);
   --color-slate-950: var(--slate-950);
 
+  --color-emerald-50: var(--emerald-50);
+  --color-emerald-100: var(--emerald-100);
+  --color-emerald-200: var(--emerald-200);
   --color-emerald-300: var(--emerald-300);
   --color-emerald-400: var(--emerald-400);
   --color-emerald-500: var(--emerald-500);
   --color-emerald-600: var(--emerald-600);
+  --color-emerald-700: var(--emerald-700);
+  --color-emerald-800: var(--emerald-800);
+  --color-emerald-900: var(--emerald-900);
+  --color-emerald-950: var(--emerald-950);
 
   --color-cyan-300: var(--cyan-300);
   --color-cyan-400: var(--cyan-400);
@@ -184,6 +206,18 @@
   }
 }
 
+/* Light theme mirrors the Dark Blue accent: the active-node glow is blue, not green. */
+@keyframes se-pulse-glow-blue {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.3);
+    border-color: rgba(37, 99, 235, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 18px 4px rgba(29, 78, 216, 0.18);
+    border-color: rgba(96, 165, 250, 1);
+  }
+}
+
 @keyframes se-pulse-warn {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
@@ -237,6 +271,11 @@
 
 .se-active-pulse {
   animation: se-pulse-glow 2s infinite ease-in-out;
+}
+
+.light .se-active-pulse,
+:root:not(.dark) .se-active-pulse {
+  animation-name: se-pulse-glow-blue;
 }
 
 .se-warn-pulse {
