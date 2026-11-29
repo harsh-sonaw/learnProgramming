@@ -2,6 +2,7 @@ import { components, internal } from "./_generated/api";
 import { env } from "./_generated/server";
 import { setupConvexAuth, getAuthUserId } from "@convex-dev/auth/server";
 import { setupGoogle } from "@convex-dev/auth/methods/google/server";
+import { setupUsernamePassword } from "@convex-dev/auth/methods/username-password/server";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
@@ -27,6 +28,17 @@ export const { startSignInWithGoogle, completeSignInWithGoogle } = setupGoogle(
   createUser: internal.users.createUser,
   onSignIn: internal.users.onSignIn,
 });
+
+// Email-as-username + password accounts. No email verification: the address is
+// stored as the username in the username component and the password in the
+// password component. Used for return logins after first Google verification.
+export const { signUpWithUsernamePassword, signInWithUsernamePassword, changePassword } =
+  setupUsernamePassword(auth, {
+    component: components.authPassword,
+    usernameComponent: components.authUsername,
+  }).attachUserCallbacks({
+    createUser: internal.users.createUserPassword,
+  });
 
 /**
  * Reads the signed-in user's Convex Auth identity and the matching `users`

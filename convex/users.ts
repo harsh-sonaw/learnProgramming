@@ -28,6 +28,24 @@ export const createUser = internalMutation({
 });
 
 /**
+ * Create the user row for a new email-as-username + password account. The
+ * username itself is owned by the username component, so the profile is empty;
+ * the app only needs a users row to attach the session to.
+ */
+export const createUserPassword = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("usernamePassword"),
+      profile: v.object({}),
+    }),
+  },
+  returns: v.id("users"),
+  handler: async (ctx) => {
+    return await ctx.db.insert("users", {});
+  },
+});
+
+/**
  * Runs on every sign-in, the first one included. Keeps the stored profile
  * fresh with what Google now reports (name/avatar can change over time).
  */
