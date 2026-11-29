@@ -44,6 +44,15 @@ const NEW_LANGS: NewLang[] = [
   { id: 'aws', sheet: 'AWS', name: 'AWS', shortName: 'AWS', color: '#FF9900', description: 'Cloud computing with core AWS services.', popularFor: 'Cloud, serverless, infrastructure' },
 ];
 
+// Existing tracks whose app data is thin (1 chapter) and should be replaced by
+// the full curriculum from the Excel (SQL: 14 chapters, Java: 20 chapters).
+const OVERRIDE_LANGS: NewLang[] = [
+  { id: 'sql', sheet: 'SQL', name: 'SQL (Relational)', shortName: 'SQL', color: '#00758f', description: 'Query and design relational databases with SQL.', popularFor: 'Data querying, reporting, relational design' },
+  { id: 'java', sheet: 'Java', name: 'Java', shortName: 'Java', color: '#f89820', description: 'Build robust applications with Java.', popularFor: 'Backend, Android, enterprise systems' },
+];
+
+const ALL_BUILD: NewLang[] = [...NEW_LANGS, ...OVERRIDE_LANGS];
+
 export const EXTRA_LANGUAGES: LanguageInfo[] = NEW_LANGS.map(lang => ({
   id: lang.id,
   name: lang.name,
@@ -58,7 +67,7 @@ export const EXTRA_LANGUAGES: LanguageInfo[] = NEW_LANGS.map(lang => ({
 
 export const EXTRA_COURSES: Record<string, LanguageTrack> = {};
 
-for (const lang of NEW_LANGS) {
+for (const lang of ALL_BUILD) {
   const modules: CourseModule[] = (DATA[lang.sheet] || []).map((mod, moduleIndex) => {
     const moduleId = `${lang.id}-mod-${moduleIndex + 1}`;
     const exercises: Exercise[] = mod.topics.map((topic, topicIndex) => ({
