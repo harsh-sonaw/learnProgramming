@@ -151,7 +151,38 @@ SELECT
 FROM employees
 GROUP BY department
 ORDER BY average_salary DESC;
-`
+`,
+  springboot: `// Spring Boot — video-first track. Watch the lecture, then experiment here.
+// Example: a REST controller method
+@GetMapping("/hello")
+public String hello() { return "Hello, Spring Boot!"; }
+`,
+  react: `// React — video-first track. Watch the lecture, then experiment here.
+function Counter() {
+  const [n, setN] = React.useState(0);
+  return React.createElement("button", { onClick: () => setN(n + 1) }, "Clicked " + n);
+}
+`,
+  angular: `// Angular — video-first track. Watch the lecture, then experiment here.
+// Example: a standalone component
+@Component({ selector: 'app-hello', template: '<h1>Hello Angular</h1>' })
+export class HelloComponent {}
+`,
+  github: `# GitHub — video-first track. Watch the lecture, then experiment here.
+# Common workflow:
+git switch -c feature
+git add .
+git commit -m "feat: add feature"
+git push -u origin feature
+`,
+  ai: `# AI Skills — video-first track. Watch the lecture, then experiment here.
+# Example prompt pattern:
+# Role + Task + Context + Output format
+`,
+  aws: `# AWS — video-first track. Watch the lecture, then experiment here.
+# Example: list S3 buckets (AWS CLI)
+aws s3 ls
+`,
 };
 
 const INITIAL_USER: UserProfile = {

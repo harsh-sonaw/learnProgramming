@@ -1,4 +1,4 @@
-export type LanguageId = 'python' | 'javascript' | 'typescript' | 'go' | 'java' | 'sql';
+export type LanguageId = 'python' | 'javascript' | 'typescript' | 'go' | 'java' | 'sql' | 'springboot' | 'react' | 'angular' | 'github' | 'ai' | 'aws';
 
 export interface LanguageInfo {
   id: LanguageId;
@@ -44,6 +44,7 @@ export interface Exercise {
   solutionCode: string;
   hints: string[];
   testCases: TestCase[];
+  youtubeUrl?: string;
 }
 
 export interface CourseModule {
@@ -62,6 +63,7 @@ export interface CourseModule {
   keyTakeaways?: string[];
   quiz?: { question: string; answer: string };
   topicTags?: string[];
+  youtubeUrl?: string;
 }
 
 export interface LanguageTrack {

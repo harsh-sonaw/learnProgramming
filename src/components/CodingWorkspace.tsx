@@ -18,7 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { ALL_EXERCISES, COURSES, findAnyExercise } from '../data/courses';
 import { runCode } from '../utils/codeRunner';
-import { RunResults } from '../types';
+import { RunResults, Exercise } from '../types';
 import { HelpPanel } from './HelpPanel';
 
 type EditorFontSize = 'sm' | 'base' | 'lg';
@@ -31,6 +31,82 @@ const EDITOR_TEXT_CLASS: Record<EditorFontSize, string> = {
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500">{children}</h2>
+);
+
+const getVideoId = (url?: string): string | null => {
+  if (!url) return null;
+  const match = url.match(/[?&]v=([\w-]{6,})/);
+  return match ? match[1] : null;
+};
+
+const VideoEmbed: React.FC<{ url?: string }> = ({ url }) => {
+  const videoId = getVideoId(url);
+  if (!videoId) return null;
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+      <div className="relative aspect-video w-full">
+        <iframe
+          className="absolute inset-0 h-full w-full"
+          src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`}
+          title="Topic video lecture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+    </div>
+  );
+};
+
+/** Read-only lesson view for video-first topics that have no runnable tests. */
+const LessonView: React.FC<{ exercise: Exercise; onBack: () => void }> = ({ exercise, onBack }) => (
+  <div className="min-h-0 flex-1 overflow-y-auto bg-slate-950 text-slate-100">
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      <button
+        onClick={onBack}
+        className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Back to tracks
+      </button>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">{exercise.trackId}</span>
+        <span className="text-slate-600">/</span>
+        <span className="text-xs text-slate-400">{exercise.moduleTitle}</span>
+      </div>
+
+      {exercise.youtubeUrl && <VideoEmbed url={exercise.youtubeUrl} />}
+
+      <header>
+        <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{exercise.title}</h1>
+        {exercise.description && <p className="mt-3 text-sm leading-7 text-slate-300">{exercise.description}</p>}
+      </header>
+
+      {exercise.instructions.length > 0 && (
+        <section>
+          <SectionLabel>Key points</SectionLabel>
+          <ol className="space-y-2.5">
+            {exercise.instructions.map((ins, i) => (
+              <li key={i} className="flex gap-3 text-sm leading-6 text-slate-300">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-700 font-mono text-[10px] text-slate-400">{i + 1}</span>
+                <span>{ins}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4 text-xs leading-6 text-slate-400">
+        This topic is video-first. Watch the lecture above, then experiment in the playground.
+      </div>
+
+      <a
+        href="#/playground"
+        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+      >
+        Open playground <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </a>
+    </div>
+  </div>
 );
 
 export const CodingWorkspace: React.FC = () => {
@@ -359,6 +435,11 @@ export const CodingWorkspace: React.FC = () => {
         ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
         : 'border-rose-500/30 bg-rose-500/10 text-rose-300';
 
+  // Video-first topics (no runnable tests) use the read-only lesson view.
+  if (exercise.testCases.length === 0) {
+    return <LessonView exercise={exercise} onBack={() => setActiveTab('tracks')} />;
+  }
+
   return (
     <div className="flex flex-col bg-slate-950 text-slate-100 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       {/* Top Breadcrumb & Exercise Switcher */}
@@ -445,6 +526,7 @@ export const CodingWorkspace: React.FC = () => {
           className={`${mobilePane === 'problem' ? 'flex' : 'hidden'} min-w-0 flex-col border-b border-slate-800 bg-slate-900/30 lg:flex lg:w-5/12 lg:overflow-y-auto lg:border-b-0 lg:border-r`}
         >
           <div className="space-y-7 px-5 py-6 sm:px-6">
+            {exercise.youtubeUrl && <VideoEmbed url={exercise.youtubeUrl} />}
             {/* How to complete this exercise */}
             <div className="flex flex-wrap gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5" aria-label="Workflow: solve, run tests, submit">
               {[`Complete the starter code`, 'Run the tests', 'Submit your solution'].map((step, i) => (

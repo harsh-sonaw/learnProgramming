@@ -5,6 +5,7 @@ import { PYTHON_EXTRA_MODULES } from './pythonCurriculum';
 import { JS_EXTRA_MODULES } from './jsCurriculum';
 import { TYPESCRIPT_EXTRA_MODULES } from './typescriptCurriculum';
 import { JAVA_EXTRA_MODULES } from './javaCurriculum';
+import { EXTRA_LANGUAGES, EXTRA_COURSES, attachVideoUrls } from './extraTracks';
 
 export const LANGUAGES: LanguageInfo[] = [
   {
@@ -1142,6 +1143,12 @@ COURSES.python.modules.push(...PYTHON_EXTRA_MODULES);
 COURSES.javascript.modules.push(...JS_EXTRA_MODULES);
 COURSES.typescript.modules.push(...TYPESCRIPT_EXTRA_MODULES);
 COURSES.go.modules.push(...GO_EXTRA_MODULES);
+
+// New video-backed tracks (Spring Boot, React, Angular, GitHub, AI, AWS) and
+// attach the YouTube lecture URLs from the curriculum data to every topic.
+LANGUAGES.push(...EXTRA_LANGUAGES);
+Object.assign(COURSES, EXTRA_COURSES);
+attachVideoUrls(COURSES);
 
 COURSES.go.modules.forEach((module, index, modules) => {
   const firstExercise = module.exercises[0];
