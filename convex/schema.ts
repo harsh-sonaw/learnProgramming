@@ -16,6 +16,12 @@ export default defineSchema({
     .index('by_email', ['email'])
     .index('by_browser_sync_id', ['browserSyncId']),
   appData: defineTable({
+    // Owner of this data: the signed-in user. All appData functions derive
+    // this server-side from the authenticated session, so progress is
+    // isolated per account.
+    userId: v.optional(v.id('users')),
+    // Legacy field from the pre-auth per-browser sync. Kept optional so old
+    // rows remain schema-valid; new writes always set userId instead.
     browserSyncId: v.optional(v.string()),
     key: v.union(
       v.literal('profile'),
@@ -26,5 +32,5 @@ export default defineSchema({
     value: v.any(),
   })
     .index('by_key', ['key'])
-    .index('by_browser_key', ['browserSyncId', 'key']),
+    .index('by_user_key', ['userId', 'key']),
 });

@@ -1,4 +1,5 @@
 import { mutation, query } from './_generated/server';
+import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
 const appDataValidator = v.object({
@@ -8,13 +9,24 @@ const appDataValidator = v.object({
   sandboxLanguage: v.union(v.any(), v.null()),
 });
 
+/**
+ * All app-data functions derive the owner from the authenticated session.
+ * Nothing is keyed by a client-supplied id, so every signed-in user has
+ * strictly isolated progress that no other account (or anonymous visitor)
+ * can read or write.
+ */
+
 export const load = query({
-  args: { browserSyncId: v.string() },
+  args: {},
   returns: appDataValidator,
-  handler: async (ctx, { browserSyncId }) => {
+  handler: async ctx => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      return { profile: null, forumPosts: null, sandboxCode: null, sandboxLanguage: null };
+    }
     const records = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q => q.eq('browserSyncId', browserSyncId))
+      .withIndex('by_user_key', q => q.eq('userId', userId))
       .collect();
     const values = Object.fromEntries(records.map(record => [record.key, record.value]));
     return {
@@ -28,17 +40,18 @@ export const load = query({
 
 export const initialize = mutation({
   args: {
-    browserSyncId: v.string(),
     profile: v.any(),
     forumPosts: v.any(),
     sandboxCode: v.any(),
     sandboxLanguage: v.any(),
   },
   returns: v.null(),
-  handler: async (ctx, { browserSyncId, ...initialData }) => {
+  handler: async (ctx, initialData) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
     const existing = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q => q.eq('browserSyncId', browserSyncId))
+      .withIndex('by_user_key', q => q.eq('userId', userId))
       .collect();
     const existingKeys = new Set(existing.map(record => record.key));
     const defaults = [
@@ -50,7 +63,7 @@ export const initialize = mutation({
 
     for (const [key, value] of defaults) {
       if (!existingKeys.has(key)) {
-        await ctx.db.insert('appData', { browserSyncId, key, value });
+        await ctx.db.insert('appData', { userId, key, value });
       }
     }
 
@@ -59,20 +72,20 @@ export const initialize = mutation({
 });
 
 export const saveProfile = mutation({
-  args: { browserSyncId: v.string(), value: v.any() },
+  args: { value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { browserSyncId, value }) => {
+  handler: async (ctx, { value }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
     const existing = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q =>
-        q.eq('browserSyncId', browserSyncId).eq('key', 'profile')
-      )
+      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'profile'))
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { browserSyncId, key: 'profile', value });
+      await ctx.db.insert('appData', { userId, key: 'profile', value });
     }
 
     return null;
@@ -80,20 +93,20 @@ export const saveProfile = mutation({
 });
 
 export const saveForumPosts = mutation({
-  args: { browserSyncId: v.string(), value: v.any() },
+  args: { value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { browserSyncId, value }) => {
+  handler: async (ctx, { value }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
     const existing = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q =>
-        q.eq('browserSyncId', browserSyncId).eq('key', 'forumPosts')
-      )
+      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'forumPosts'))
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { browserSyncId, key: 'forumPosts', value });
+      await ctx.db.insert('appData', { userId, key: 'forumPosts', value });
     }
 
     return null;
@@ -101,20 +114,20 @@ export const saveForumPosts = mutation({
 });
 
 export const saveSandboxCode = mutation({
-  args: { browserSyncId: v.string(), value: v.any() },
+  args: { value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { browserSyncId, value }) => {
+  handler: async (ctx, { value }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
     const existing = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q =>
-        q.eq('browserSyncId', browserSyncId).eq('key', 'sandboxCode')
-      )
+      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'sandboxCode'))
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { browserSyncId, key: 'sandboxCode', value });
+      await ctx.db.insert('appData', { userId, key: 'sandboxCode', value });
     }
 
     return null;
@@ -122,20 +135,20 @@ export const saveSandboxCode = mutation({
 });
 
 export const saveSandboxLanguage = mutation({
-  args: { browserSyncId: v.string(), value: v.any() },
+  args: { value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { browserSyncId, value }) => {
+  handler: async (ctx, { value }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
     const existing = await ctx.db
       .query('appData')
-      .withIndex('by_browser_key', q =>
-        q.eq('browserSyncId', browserSyncId).eq('key', 'sandboxLanguage')
-      )
+      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'sandboxLanguage'))
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { browserSyncId, key: 'sandboxLanguage', value });
+      await ctx.db.insert('appData', { userId, key: 'sandboxLanguage', value });
     }
 
     return null;

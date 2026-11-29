@@ -30,10 +30,11 @@ class CloudSyncErrorBoundary extends Component<
 }
 
 /**
- * Mounts the app with Convex data scoped to a persistent anonymous browser ID,
- * plus Convex Auth so Google sign-in issues a server-verified identity.
+ * Mounts the app with Convex Auth and per-user cloud sync. All app data is
+ * scoped to the signed-in account server-side, so each user has their own
+ * isolated progress across devices.
  */
-export const mountCloud = (container: HTMLElement, convexUrl: string, browserSyncId: string): void => {
+export const mountCloud = (container: HTMLElement, convexUrl: string): void => {
   const client = new ConvexReactClient(convexUrl);
   createRoot(container).render(
     <ConvexProvider client={client}>
@@ -48,7 +49,7 @@ export const mountCloud = (container: HTMLElement, convexUrl: string, browserSyn
       >
         <CloudSyncErrorBoundary>
           <AuthGate>
-            <ConvexDataProvider browserSyncId={browserSyncId}>
+            <ConvexDataProvider>
               <App />
             </ConvexDataProvider>
           </AuthGate>

@@ -7,12 +7,14 @@ import type { UserProfile, ForumPost, LanguageId } from '../types';
 /**
  * Convex-backed sync. Only reachable through `mountCloud`, which is imported
  * dynamically and only when VITE_CONVEX_URL is configured.
+ *
+ * All data is scoped to the signed-in user server-side (derived from the
+ * authenticated session in `convex/app.ts`), so no client-side id is passed.
  */
-export const ConvexDataProvider: React.FC<{ children: React.ReactNode; browserSyncId: string }> = ({
+export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
-  browserSyncId,
 }) => {
-  const data = useQuery(api.app.load, { browserSyncId });
+  const data = useQuery(api.app.load, {});
   const initializeMutation = useMutation(api.app.initialize);
   const saveProfileMutation = useMutation(api.app.saveProfile);
   const saveForumPostsMutation = useMutation(api.app.saveForumPosts);
@@ -23,18 +25,17 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode; browserSy
     () => ({
       enabled: true,
       data,
-      initialize: initialData => initializeMutation({ ...initialData, browserSyncId }),
-      saveProfile: (profile: UserProfile) => saveProfileMutation({ browserSyncId, value: profile }),
+      initialize: initialData => initializeMutation(initialData),
+      saveProfile: (profile: UserProfile) => saveProfileMutation({ value: profile }),
       saveForumPosts: (forumPosts: ForumPost[]) =>
-        saveForumPostsMutation({ browserSyncId, value: forumPosts }),
+        saveForumPostsMutation({ value: forumPosts }),
       saveSandboxCode: (sandboxCode: SandboxCode) =>
-        saveSandboxCodeMutation({ browserSyncId, value: sandboxCode }),
+        saveSandboxCodeMutation({ value: sandboxCode }),
       saveSandboxLanguage: (sandboxLanguage: LanguageId) =>
-        saveSandboxLanguageMutation({ browserSyncId, value: sandboxLanguage }),
+        saveSandboxLanguageMutation({ value: sandboxLanguage }),
     }),
     [
       data,
-      browserSyncId,
       initializeMutation,
       saveProfileMutation,
       saveForumPostsMutation,
