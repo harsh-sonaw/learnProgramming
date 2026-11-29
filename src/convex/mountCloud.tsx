@@ -6,6 +6,7 @@ import { oauth as oauthAmbientSignIn } from '@convex-dev/auth/methods/oauth/reac
 import { api } from '../../convex/_generated/api';
 import App from '../App';
 import { ConvexDataProvider } from './ConvexDataProvider';
+import { AuthGate } from '../components/AuthGate';
 
 class CloudSyncErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -46,9 +47,11 @@ export const mountCloud = (container: HTMLElement, convexUrl: string, browserSyn
         }}
       >
         <CloudSyncErrorBoundary>
-          <ConvexDataProvider browserSyncId={browserSyncId}>
-            <App />
-          </ConvexDataProvider>
+          <AuthGate>
+            <ConvexDataProvider browserSyncId={browserSyncId}>
+              <App />
+            </ConvexDataProvider>
+          </AuthGate>
         </CloudSyncErrorBoundary>
       </ConvexAuthProvider>
     </ConvexProvider>
