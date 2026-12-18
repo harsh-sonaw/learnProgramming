@@ -4,6 +4,7 @@ import { useSignInWithGoogle, useOauth } from '@convex-dev/auth/methods/google/r
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../../convex/_generated/api';
 import { LogIn, LogOut, Loader2 } from 'lucide-react';
+import { useConvexData } from '../convex/cloud';
 
 const GoogleMark: React.FC = () => (
   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
@@ -20,6 +21,12 @@ const GoogleMark: React.FC = () => (
  * the Google account name, avatar and a sign-out action.
  */
 export const GoogleAuthButton: React.FC = () => {
+  const cloudSync = useConvexData();
+  if (!cloudSync?.enabled) return null;
+  return <ConvexGoogleAuthButton />;
+};
+
+const ConvexGoogleAuthButton: React.FC = () => {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { signIn } = useSignInWithGoogle(api.auth);
   const { signOut } = useAuthActions();
