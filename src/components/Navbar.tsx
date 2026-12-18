@@ -13,7 +13,7 @@ export const Navbar: React.FC = () => {
   const section = PAGE_SECTION[activeTab];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl shadow-md shadow-black/30 transition-all">
+    <header className="liquid-navbar sticky top-0 z-40 transition-all">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 pt-3.5 sm:px-8">
         <a href={TAB_PAGES.tracks} className="group flex items-center gap-1.5 text-white">
           <span className="text-base font-bold tracking-tight text-white group-hover:text-emerald-300 transition-colors">devpulse</span>

@@ -70,15 +70,15 @@ export const Card: React.FC<{
   className?: string;
   as?: 'div' | 'li' | 'article';
 }> = ({ children, className = '', as: Tag = 'div' }) => (
-  <Tag className={`rounded-2xl border border-slate-800/80 bg-slate-900/60 shadow-xl backdrop-blur-sm ${className}`}>{children}</Tag>
+  <Tag className={`glass-panel rounded-2xl border border-slate-800/80 bg-slate-900/60 shadow-xl backdrop-blur-sm ${className}`}>{children}</Tag>
 );
 
 const BUTTON_BASE =
   'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]';
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-emerald-500 font-semibold text-slate-950 shadow-md shadow-emerald-500/20 hover:bg-emerald-400 hover:shadow-emerald-500/30',
-  secondary: 'border border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white shadow-sm',
+  primary: 'glass-primary font-semibold text-slate-950 shadow-md shadow-emerald-500/20 hover:bg-emerald-400 hover:shadow-emerald-500/30',
+  secondary: 'glass-control border border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-slate-600 hover:bg-slate-800 hover:text-white shadow-sm',
   ghost: 'text-slate-400 hover:bg-slate-900/80 hover:text-white',
 } as const;
 
@@ -106,7 +106,7 @@ export const ButtonLink: React.FC<
 );
 
 export const inputClass =
-  'w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 focus:outline-none transition-all';
+  'glass-input w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 focus:outline-none transition-all';
 
 export const Field: React.FC<{
   label: string;

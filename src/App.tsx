@@ -45,7 +45,7 @@ const AppContent: React.FC<{ cloudWarning?: string }> = ({ cloudWarning }) => {
 
   return (
     <div
-      className={`flex w-full flex-col overflow-x-clip bg-slate-950 font-sans text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200 ${
+      className={`app-shell flex w-full flex-col overflow-x-clip font-sans text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200 ${
         isWorkspace ? 'min-h-screen lg:h-dvh lg:overflow-hidden' : 'min-h-screen'
       }`}
     >

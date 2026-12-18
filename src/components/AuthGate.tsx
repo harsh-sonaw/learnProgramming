@@ -28,8 +28,8 @@ const GoogleMark: React.FC = () => (
 );
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 font-sans text-slate-100">
-    <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/40">
+  <div className="app-shell flex min-h-screen items-center justify-center px-4 font-sans text-slate-100">
+    <div className="glass-panel w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/40">
       <div className="mb-6 text-center">
         <h1 className="text-xl font-bold tracking-tight text-white">Welcome to devpulse</h1>
         <p className="mt-1 text-sm text-slate-400">Sign in to continue your learning.</p>

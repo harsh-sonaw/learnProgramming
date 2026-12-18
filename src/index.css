@@ -3,6 +3,13 @@
 :root, .light {
   color-scheme: light;
   --bg-body: #f8fafc;
+  --glass-surface: rgba(255, 255, 255, 0.48);
+  --glass-header: rgba(248, 250, 252, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.76);
+  --glass-highlight: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 18px 48px rgba(30, 64, 100, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-glow-lime: rgba(132, 204, 22, 0.1);
+  --glass-glow-blue: rgba(14, 165, 233, 0.14);
   --slate-50: #020617;
   --slate-100: #0f172a;
   --slate-200: #1e293b;
@@ -41,34 +48,41 @@
 
 .dark {
   color-scheme: dark;
-  --bg-body: #070b14;
+  --bg-body: #090e0a;
+  --glass-surface: rgba(20, 30, 23, 0.58);
+  --glass-header: rgba(12, 19, 14, 0.78);
+  --glass-border: rgba(213, 255, 174, 0.14);
+  --glass-highlight: rgba(231, 255, 214, 0.08);
+  --glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(231, 255, 214, 0.1);
+  --glass-glow-lime: rgba(190, 242, 100, 0.12);
+  --glass-glow-blue: rgba(56, 189, 248, 0.12);
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
   --slate-300: #cbd5e1;
   --slate-400: #94a3b8;
   --slate-500: #64748b;
-  --slate-600: #475569;
-  --slate-700: #334155;
-  --slate-800: #1e293b;
-  --slate-900: #0f172a;
-  --slate-950: #070b14;
+  --slate-600: #58675c;
+  --slate-700: #38463b;
+  --slate-800: #27342a;
+  --slate-900: #17211a;
+  --slate-950: #090e0a;
 
-  --emerald-50: #ecfdf5;
-  --emerald-100: #d1fae5;
-  --emerald-200: #a7f3d0;
-  --emerald-300: #6ee7b7;
-  --emerald-400: #34d399;
-  --emerald-500: #10b981;
-  --emerald-600: #059669;
-  --emerald-700: #047857;
-  --emerald-800: #065f46;
-  --emerald-900: #064e3b;
-  --emerald-950: #022c22;
+  --emerald-50: #f7fee7;
+  --emerald-100: #ecfccb;
+  --emerald-200: #d9f99d;
+  --emerald-300: #bef264;
+  --emerald-400: #a3e635;
+  --emerald-500: #84cc16;
+  --emerald-600: #65a30d;
+  --emerald-700: #4d7c0f;
+  --emerald-800: #3f6212;
+  --emerald-900: #365314;
+  --emerald-950: #1a2e05;
 
-  --cyan-300: #67e8f9;
-  --cyan-400: #22d3ee;
-  --cyan-500: #06b6d4;
+  --cyan-300: #7dd3fc;
+  --cyan-400: #38bdf8;
+  --cyan-500: #0ea5e9;
 
   --indigo-400: #818cf8;
   --purple-400: #c084fc;
@@ -129,17 +143,17 @@
   .light body, :root:not(.dark) body {
     background-color: #f8fafc;
     background-image:
-      radial-gradient(1200px 500px at 50% -120px, rgba(16, 185, 129, 0.05), transparent 70%),
-      radial-gradient(900px 400px at 85% 60px, rgba(14, 165, 233, 0.03), transparent 60%);
+      radial-gradient(1100px 540px at 12% 0%, rgba(14, 165, 233, 0.09), transparent 68%),
+      radial-gradient(900px 480px at 92% 18%, rgba(132, 204, 22, 0.07), transparent 66%);
     background-attachment: fixed;
     color: #1e293b;
   }
 
   .dark body {
-    background-color: #070b14;
+    background-color: #090e0a;
     background-image:
-      radial-gradient(1200px 500px at 50% -120px, rgba(16, 185, 129, 0.08), transparent 70%),
-      radial-gradient(900px 400px at 85% 60px, rgba(56, 189, 248, 0.04), transparent 60%);
+      radial-gradient(920px 600px at 8% -4%, rgba(190, 242, 100, 0.12), transparent 67%),
+      radial-gradient(980px 580px at 96% 14%, rgba(56, 189, 248, 0.1), transparent 68%);
     background-attachment: fixed;
     color: #e2e8f0;
   }
@@ -152,6 +166,14 @@
     color: #ffffff !important;
   }
 
+  .dark .text-blue-900 {
+    color: var(--emerald-300) !important;
+  }
+
+  .dark .text-blue-300 {
+    color: var(--cyan-300) !important;
+  }
+
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
   }
@@ -159,6 +181,72 @@
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-emerald-400); outline-offset: 4px; }
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.app-shell::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 16% 18%, var(--glass-glow-lime), transparent 40%),
+    radial-gradient(ellipse at 86% 32%, var(--glass-glow-blue), transparent 42%);
+  content: "";
+  pointer-events: none;
+}
+
+.liquid-navbar {
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-header);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+}
+
+.glass-panel {
+  border-color: var(--glass-border);
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(145deg, var(--glass-highlight), transparent 48%);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+.glass-control {
+  background-color: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+}
+
+.glass-primary {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background-image: linear-gradient(135deg, var(--emerald-400), var(--cyan-400));
+  box-shadow: 0 8px 26px var(--glass-glow-lime), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.glass-input {
+  border-color: var(--glass-border);
+  background-color: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Bring existing card-like layouts into the glass system. */
+.app-shell main :is(div, section, article, aside, li)[class*="rounded-2xl"][class*="border"][class*="bg-slate-9"],
+.app-shell main :is(div, section, article, aside, li)[class*="rounded-3xl"][class*="border"][class*="bg-slate-9"] {
+  border-color: var(--glass-border);
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(145deg, var(--glass-highlight), transparent 48%);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
 }
 
 @media (max-width: 639px) {
