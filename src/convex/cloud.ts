@@ -25,9 +25,17 @@ export interface CloudData {
   sandboxLanguage: LanguageId | null;
 }
 
+export interface CloudIdentity {
+  _id: string;
+  name?: string;
+  email?: string;
+  image?: string;
+}
+
 export interface CloudSync {
   enabled: boolean;
   data: CloudData | undefined;
+  identity: CloudIdentity | null | undefined;
   initialize: (data: CloudInitialData) => Promise<null>;
   saveProfile: (value: UserProfile) => Promise<null>;
   saveForumPosts: (value: ForumPost[]) => Promise<null>;

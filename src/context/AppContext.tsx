@@ -22,6 +22,7 @@ import {
   normalizeUser,
   purchaseStreakFreeze,
 } from '../utils/progress';
+import { personalizeDefaultProfile } from '../utils/accountProfile';
 import {
   NavigationTab,
   navigateToTab,
@@ -90,23 +91,25 @@ const readLegacySoftwareEngineeringProgress = (): SoftwareEngineeringProgress =>
   ),
 });
 
-const createNewUser = (): UserProfile => ({
-  ...INITIAL_USER,
-  level: 1,
-  currentXp: 0,
-  nextLevelXp: 100,
-  streak: 0,
-  longestStreak: 0,
-  streakFreezes: 0,
-  lastActiveDate: dateKey(),
-  solvedExercises: {},
-  unlockedBadgeIds: [],
-  starredProjectIds: [],
-  totalXpEarned: 0,
-  spentXp: 0,
-  weeklyXp: 0,
-  softwareEngineeringProgress: EMPTY_SOFTWARE_ENGINEERING_PROGRESS,
-});
+const createNewUser = (): UserProfile => {
+  return {
+    ...INITIAL_USER,
+    level: 1,
+    currentXp: 0,
+    nextLevelXp: 100,
+    streak: 0,
+    longestStreak: 0,
+    streakFreezes: 0,
+    lastActiveDate: dateKey(),
+    solvedExercises: {},
+    unlockedBadgeIds: [],
+    starredProjectIds: [],
+    totalXpEarned: 0,
+    spentXp: 0,
+    weeklyXp: 0,
+    softwareEngineeringProgress: EMPTY_SOFTWARE_ENGINEERING_PROGRESS,
+  };
+};
 
 // Every tab is rendered by its own HTML document, so this type now lives with
 // the page routes. Re-exported here so existing imports keep working.
@@ -266,10 +269,10 @@ aws s3 ls
 
 const INITIAL_USER: UserProfile = {
   id: 'user-current',
-  username: 'pritesh_codes',
-  displayName: 'Pritesh',
-  bio: 'Software Craftsman | Full-stack learner & competitive problem solver',
-  avatarSeed: 'pritesh',
+  username: 'learner',
+  displayName: 'Learner',
+  bio: '',
+  avatarSeed: 'learner',
   avatarBg: 'bg-emerald-600',
   joinedDate: 'October 2026',
   level: 3,
@@ -469,14 +472,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [sandboxLanguage]);
 
   useEffect(() => {
-    if (!convexData?.enabled || !convexData.data) return;
+    const identity = convexData?.identity;
+    if (!convexData?.enabled || !convexData.data || !identity) return;
 
     const remote = convexData.data;
     if (!remote.profile || !remote.forumPosts || !remote.sandboxCode || !remote.sandboxLanguage) {
       if (initializationStartedRef.current) return;
       initializationStartedRef.current = true;
+      const initialProfile = createNewUser();
       void convexData
-        .initialize({ profile: userRef.current, forumPosts, sandboxCode, sandboxLanguage })
+        .initialize({
+          profile: {
+            ...initialProfile,
+            ...personalizeDefaultProfile(initialProfile, identity),
+          },
+          forumPosts,
+          sandboxCode,
+          sandboxLanguage,
+        })
         .catch((error: unknown) => {
           initializationStartedRef.current = false;
           setSyncError(error instanceof Error ? error.message : String(error));
@@ -484,7 +497,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
-    const profile = normalizeUser(remote.profile, dateKey());
+    const remoteProfile = normalizeUser(remote.profile, dateKey());
+    const profile = {
+      ...remoteProfile,
+      ...personalizeDefaultProfile(remoteProfile, identity),
+    };
     const nextSnapshot = {
       profile: JSON.stringify(remote.profile),
       forumPosts: JSON.stringify(remote.forumPosts),
@@ -527,7 +544,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : remote.sandboxLanguage!
       );
     }
-  }, [convexData?.data, convexData?.enabled, forumPosts, sandboxCode, sandboxLanguage, syncRetry]);
+  }, [
+    convexData?.data,
+    convexData?.enabled,
+    convexData?.identity,
+    forumPosts,
+    sandboxCode,
+    sandboxLanguage,
+    syncRetry,
+  ]);
 
   useEffect(() => {
     if (!convexData?.enabled || !cloudReadyRef.current) return;

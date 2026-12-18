@@ -15,6 +15,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const data = useQuery(api.app.load, {});
+  const identity = useQuery(api.auth.currentUser, {});
   const initializeMutation = useMutation(api.app.initialize);
   const saveProfileMutation = useMutation(api.app.saveProfile);
   const saveForumPostsMutation = useMutation(api.app.saveForumPosts);
@@ -25,6 +26,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       enabled: true,
       data,
+      identity,
       initialize: initialData => initializeMutation(initialData),
       saveProfile: (profile: UserProfile) => saveProfileMutation({ value: profile }),
       saveForumPosts: (forumPosts: ForumPost[]) =>
@@ -36,6 +38,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
     }),
     [
       data,
+      identity,
       initializeMutation,
       saveProfileMutation,
       saveForumPostsMutation,
