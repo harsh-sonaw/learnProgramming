@@ -142,7 +142,7 @@ interface AppContextType {
   toggleStarProject: (postId: string) => void;
   useStreakFreeze: () => boolean;
   buyStreakFreeze: (xpCost: number) => boolean;
-  updateUserProfile: (updates: Partial<UserProfile>) => void;
+  updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
   updateSoftwareEngineeringProgress: (updates: Partial<SoftwareEngineeringProgress>) => void;
   badgeNotification: Badge | null;
   dismissBadgeNotification: () => void;
@@ -150,6 +150,7 @@ interface AppContextType {
   dismissLevelUpNotification: () => void;
   leaderboardUsers: LeaderboardUser[];
   userRank: number;
+  profileReady: boolean;
   cloudSyncEnabled: boolean;
   syncError: string | null;
   retryCloudSync: () => void;
@@ -295,6 +296,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const convexData = useConvexData();
+  const [profileReady, setProfileReady] = useState(!convexData?.enabled);
   // Load initial state with localStorage support
   const [user, setUser] = useState<UserProfile>(() => {
     if (convexData?.enabled) return createNewUser();
@@ -511,6 +513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const previousSnapshot = cloudSnapshotRef.current;
     cloudSnapshotRef.current = nextSnapshot;
     cloudReadyRef.current = true;
+    setProfileReady(true);
 
     if (!previousSnapshot || previousSnapshot.profile !== nextSnapshot.profile) {
       if (JSON.stringify(profile) !== JSON.stringify(userRef.current)) commitUser(profile);
@@ -741,8 +744,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const updateUserProfile = (updates: Partial<UserProfile>) => {
-    commitUser({ ...userRef.current, ...updates });
+  const updateUserProfile = async (updates: Partial<UserProfile>) => {
+    if (convexData?.enabled && !cloudReadyRef.current) {
+      throw new Error('Your account profile is still loading. Please try again in a moment.');
+    }
+
+    const nextUser = { ...userRef.current, ...updates };
+    try {
+      localStorage.setItem('devpulse_user_profile', JSON.stringify(nextUser));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setSyncError(`Could not save your profile in this browser: ${message}`);
+      throw error;
+    }
+
+    commitUser(nextUser);
+
+    if (!convexData?.enabled || !cloudReadyRef.current) return;
+
+    const value = JSON.stringify(nextUser);
+    const previousValue = cloudSnapshotRef.current?.profile ?? '';
+    cloudSnapshotRef.current = { ...cloudSnapshotRef.current!, profile: value };
+    try {
+      await convexData.saveProfile(nextUser);
+      setSyncError(null);
+    } catch (error) {
+      if (cloudSnapshotRef.current?.profile === value) {
+        cloudSnapshotRef.current = { ...cloudSnapshotRef.current, profile: previousValue };
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      setSyncError(message);
+      throw error;
+    }
   };
 
   const updateSoftwareEngineeringProgress = (
@@ -926,6 +959,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         dismissLevelUpNotification,
         leaderboardUsers: allLeaderboardUsers,
         userRank,
+        profileReady,
         cloudSyncEnabled: convexData?.enabled ?? false,
         syncError,
         retryCloudSync,

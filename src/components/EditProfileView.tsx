@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Button, ButtonLink, Field, Page, PageHeader, Section, inputClass } from './ui';
@@ -15,20 +15,38 @@ const AVATAR_COLORS = [
 
 /** Previously a modal over the profile. */
 export const EditProfileView: React.FC = () => {
-  const { user, updateUserProfile, triggerConfetti } = useApp();
+  const { user, profileReady, updateUserProfile, triggerConfetti } = useApp();
   const [displayName, setDisplayName] = useState(user.displayName);
   const [bio, setBio] = useState(user.bio);
   const [avatarBg, setAvatarBg] = useState(user.avatarBg);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  useEffect(() => {
+    setDisplayName(user.displayName);
+    setBio(user.bio);
+    setAvatarBg(user.avatarBg);
+  }, [user.displayName, user.bio, user.avatarBg]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    updateUserProfile({
-      displayName: displayName.trim() || user.displayName,
-      bio: bio.trim(),
-      avatarBg,
-    });
-    triggerConfetti();
-    navigateToTab('profile');
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await updateUserProfile({
+        displayName: displayName.trim() || user.displayName,
+        bio: bio.trim(),
+        avatarBg,
+      });
+      triggerConfetti();
+      navigateToTab('profile');
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Your profile could not be saved. Please try again.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -46,11 +64,22 @@ export const EditProfileView: React.FC = () => {
 
       <Section>
         <form onSubmit={handleSubmit} className="space-y-5">
+          {!profileReady && (
+            <p role="status" className="text-sm text-slate-400">
+              Loading your account profile…
+            </p>
+          )}
+          {saveError && (
+            <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-3 text-sm text-rose-200">
+              Profile was not saved: {saveError}
+            </p>
+          )}
           <Field label="Display name" htmlFor="display-name">
             <input
               id="display-name"
               type="text"
               required
+              disabled={!profileReady || isSaving}
               value={displayName}
               onChange={event => setDisplayName(event.target.value)}
               className={inputClass}
@@ -61,6 +90,7 @@ export const EditProfileView: React.FC = () => {
             <textarea
               id="bio"
               rows={3}
+              disabled={!profileReady || isSaving}
               value={bio}
               onChange={event => setBio(event.target.value)}
               className={`${inputClass} resize-y`}
@@ -76,6 +106,7 @@ export const EditProfileView: React.FC = () => {
                   <button
                     key={color}
                     type="button"
+                    disabled={!profileReady || isSaving}
                     aria-label={color.replace('bg-', '').replace('-600', '')}
                     aria-pressed={selected}
                     onClick={() => setAvatarBg(color)}
@@ -92,8 +123,8 @@ export const EditProfileView: React.FC = () => {
             <ButtonLink href={TAB_PAGES.profile} variant="ghost">
               Cancel
             </ButtonLink>
-            <Button type="submit" variant="primary">
-              Save changes
+            <Button type="submit" variant="primary" disabled={isSaving || !profileReady}>
+              {isSaving ? 'Saving…' : 'Save changes'}
             </Button>
           </div>
         </form>
