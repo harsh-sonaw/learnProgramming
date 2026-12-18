@@ -75,6 +75,7 @@ import {
 } from '../data/softwareEngineering';
 import { CHAPTER_QUIZZES } from '../data/chapterQuizzes';
 import { Button, Page, PageHeader, Section } from './ui';
+import { useApp } from '../context/AppContext';
 
 const STAGE_THEMES: Record<string, {
   color: string;
@@ -142,6 +143,15 @@ const STAGE_THEMES: Record<string, {
 };
 
 export const SoftwareEngineeringView: React.FC = () => {
+  const { user, updateSoftwareEngineeringProgress } = useApp();
+  const progress = user.softwareEngineeringProgress;
+  const masteredLessons = progress?.masteredLessons ?? {};
+  const videoWatchedMap = progress?.videoWatchedMap ?? {};
+  const videoProgress = progress?.videoProgress ?? {};
+  const quizAttempts = progress?.quizAttempts ?? {};
+  const passedChapters = progress?.passedChapters ?? {};
+  const chapterScores = progress?.chapterScores ?? {};
+
   // --- Dedicated Topic View State ---
   // When activeTopicId is set, user is "redirected" into that specific topic
   const [activeTopicId, setActiveTopicId] = useState<string | null>(() => {
@@ -202,61 +212,6 @@ export const SoftwareEngineeringView: React.FC = () => {
   // --- Curriculum Filters & Search ---
   const [selectedStage, setSelectedStage] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [masteredLessons, setMasteredLessons] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_se_mastered');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  // --- Video Watching & Chapter Assessment Progression State ---
-  const [videoWatchedMap, setVideoWatchedMap] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_video_watched100');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [videoProgress, setVideoProgress] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_video_progress');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [quizAttempts, setQuizAttempts] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_quiz_attempts');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [passedChapters, setPassedChapters] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_chapters_passed');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [chapterScores, setChapterScores] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem('devpulse_chapter_scores');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
   const [selectedQuizAnswers, setSelectedQuizAnswers] = useState<Record<string, string>>({});
   const [quizSubmittedMap, setQuizSubmittedMap] = useState<Record<string, boolean>>({});
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
@@ -269,24 +224,15 @@ export const SoftwareEngineeringView: React.FC = () => {
   };
 
   const handleCompleteVideo = (lessonId: string) => {
-    setVideoWatchedMap(prev => {
-      const next = { ...prev, [lessonId]: true };
-      try { localStorage.setItem('devpulse_video_watched100', JSON.stringify(next)); } catch {}
-      return next;
-    });
-
-    setVideoProgress(prev => {
-      const next = { ...prev, [lessonId]: 100 };
-      try { localStorage.setItem('devpulse_video_progress', JSON.stringify(next)); } catch {}
-      return next;
+    updateSoftwareEngineeringProgress({
+      videoWatchedMap: { ...videoWatchedMap, [lessonId]: true },
+      videoProgress: { ...videoProgress, [lessonId]: 100 },
     });
 
     // If previously failed 2 attempts, re-watching resets attempts!
     if ((quizAttempts[lessonId] || 0) >= 2) {
-      setQuizAttempts(prev => {
-        const next = { ...prev, [lessonId]: 0 };
-        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
-        return next;
+      updateSoftwareEngineeringProgress({
+        quizAttempts: { ...quizAttempts, [lessonId]: 0 },
       });
       setQuizSubmittedMap(prev => ({ ...prev, [lessonId]: false }));
       setSelectedQuizAnswers({});
@@ -329,31 +275,20 @@ export const SoftwareEngineeringView: React.FC = () => {
     const score = Math.round((correctCount / questions.length) * 100);
     const passed = score >= 50;
 
-    setChapterScores(prev => {
-      const next = { ...prev, [lessonId]: Math.max(score, prev[lessonId] || 0) };
-      try { localStorage.setItem('devpulse_chapter_scores', JSON.stringify(next)); } catch {}
-      return next;
+    updateSoftwareEngineeringProgress({
+      chapterScores: {
+        ...chapterScores,
+        [lessonId]: Math.max(score, chapterScores[lessonId] || 0),
+      },
     });
 
     setQuizSubmittedMap(prev => ({ ...prev, [lessonId]: true }));
 
     if (passed) {
-      setPassedChapters(prev => {
-        const next = { ...prev, [lessonId]: true };
-        try { localStorage.setItem('devpulse_chapters_passed', JSON.stringify(next)); } catch {}
-        return next;
-      });
-
-      setMasteredLessons(prev => {
-        const next = { ...prev, [lessonId]: true };
-        try { localStorage.setItem('devpulse_se_mastered', JSON.stringify(next)); } catch {}
-        return next;
-      });
-
-      setQuizAttempts(prev => {
-        const next = { ...prev, [lessonId]: 0 };
-        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
-        return next;
+      updateSoftwareEngineeringProgress({
+        passedChapters: { ...passedChapters, [lessonId]: true },
+        masteredLessons: { ...masteredLessons, [lessonId]: true },
+        quizAttempts: { ...quizAttempts, [lessonId]: 0 },
       });
 
       try {
@@ -366,23 +301,15 @@ export const SoftwareEngineeringView: React.FC = () => {
       } catch {}
     } else {
       const nextAtt = (quizAttempts[lessonId] || 0) + 1;
-      setQuizAttempts(prev => {
-        const next = { ...prev, [lessonId]: nextAtt };
-        try { localStorage.setItem('devpulse_quiz_attempts', JSON.stringify(next)); } catch {}
-        return next;
+      updateSoftwareEngineeringProgress({
+        quizAttempts: { ...quizAttempts, [lessonId]: nextAtt },
       });
 
       if (nextAtt >= 2) {
         // Lockout! Reset watch status so student must re-watch
-        setVideoWatchedMap(prev => {
-          const next = { ...prev, [lessonId]: false };
-          try { localStorage.setItem('devpulse_video_watched100', JSON.stringify(next)); } catch {}
-          return next;
-        });
-        setVideoProgress(prev => {
-          const next = { ...prev, [lessonId]: 0 };
-          try { localStorage.setItem('devpulse_video_progress', JSON.stringify(next)); } catch {}
-          return next;
+        updateSoftwareEngineeringProgress({
+          videoWatchedMap: { ...videoWatchedMap, [lessonId]: false },
+          videoProgress: { ...videoProgress, [lessonId]: 0 },
         });
       }
     }
@@ -394,24 +321,20 @@ export const SoftwareEngineeringView: React.FC = () => {
   };
 
   const toggleMastery = (lessonId: string) => {
-    setMasteredLessons(prev => {
-      const willBeMastered = !prev[lessonId];
-      const next = { ...prev, [lessonId]: willBeMastered };
-      try {
-        localStorage.setItem('devpulse_se_mastered', JSON.stringify(next));
-      } catch {}
-      if (willBeMastered) {
-        try {
-          confetti({
-            particleCount: 75,
-            spread: 60,
-            origin: { y: 0.7 },
-            colors: ['#34d399', '#10b981', '#38bdf8', '#fbbf24', '#a855f7'],
-          });
-        } catch {}
-      }
-      return next;
+    const willBeMastered = !masteredLessons[lessonId];
+    updateSoftwareEngineeringProgress({
+      masteredLessons: { ...masteredLessons, [lessonId]: willBeMastered },
     });
+    if (willBeMastered) {
+      try {
+        confetti({
+          particleCount: 75,
+          spread: 60,
+          origin: { y: 0.7 },
+          colors: ['#34d399', '#10b981', '#38bdf8', '#fbbf24', '#a855f7'],
+        });
+      } catch {}
+    }
   };
 
   const handleCopyTopicLink = (topicId: string) => {

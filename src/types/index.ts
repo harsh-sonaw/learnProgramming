@@ -138,6 +138,16 @@ export interface UserProfile {
   weekStart?: string;
   /** Forum posts this user has upvoted (one vote per post). */
   upvotedPostIds?: string[];
+  softwareEngineeringProgress?: SoftwareEngineeringProgress;
+}
+
+export interface SoftwareEngineeringProgress {
+  masteredLessons: Record<string, boolean>;
+  videoWatchedMap: Record<string, boolean>;
+  videoProgress: Record<string, number>;
+  quizAttempts: Record<string, number>;
+  passedChapters: Record<string, boolean>;
+  chapterScores: Record<string, number>;
 }
 
 export interface ActivityDay {

@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { UserProfile, LanguageId, ForumPost, Badge, LeaderboardUser } from '../types';
+import {
+  UserProfile,
+  LanguageId,
+  ForumPost,
+  Badge,
+  LeaderboardUser,
+  SoftwareEngineeringProgress,
+} from '../types';
 import { COURSES, ALL_EXERCISES, findAnyExercise } from '../data/courses';
 import { BADGES } from '../data/badgesData';
 import { SEED_FORUM_POSTS } from '../data/forumData';
@@ -29,6 +36,77 @@ const BADGE_CONTEXT: BadgeContext = {
   exerciseTrack: Object.fromEntries(ALL_EXERCISES.map(e => [e.id, e.trackId])),
   sqlExerciseIds: (COURSES.sql?.modules.flatMap(m => m.exercises) || []).map(e => e.id),
 };
+
+const EMPTY_SOFTWARE_ENGINEERING_PROGRESS: SoftwareEngineeringProgress = {
+  masteredLessons: {},
+  videoWatchedMap: {},
+  videoProgress: {},
+  quizAttempts: {},
+  passedChapters: {},
+  chapterScores: {},
+};
+
+const readStoredMap = <T extends boolean | number>(
+  key: string,
+  isValue: (value: unknown) => value is T
+): Record<string, T> => {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return {};
+    const parsed: unknown = JSON.parse(saved);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, T] => isValue(entry[1]))
+    );
+  } catch {
+    return {};
+  }
+};
+
+const readLegacySoftwareEngineeringProgress = (): SoftwareEngineeringProgress => ({
+  masteredLessons: readStoredMap(
+    'devpulse_se_mastered',
+    (value): value is boolean => typeof value === 'boolean'
+  ),
+  videoWatchedMap: readStoredMap(
+    'devpulse_video_watched100',
+    (value): value is boolean => typeof value === 'boolean'
+  ),
+  videoProgress: readStoredMap(
+    'devpulse_video_progress',
+    (value): value is number => typeof value === 'number'
+  ),
+  quizAttempts: readStoredMap(
+    'devpulse_quiz_attempts',
+    (value): value is number => typeof value === 'number'
+  ),
+  passedChapters: readStoredMap(
+    'devpulse_chapters_passed',
+    (value): value is boolean => typeof value === 'boolean'
+  ),
+  chapterScores: readStoredMap(
+    'devpulse_chapter_scores',
+    (value): value is number => typeof value === 'number'
+  ),
+});
+
+const createNewUser = (): UserProfile => ({
+  ...INITIAL_USER,
+  level: 1,
+  currentXp: 0,
+  nextLevelXp: 100,
+  streak: 0,
+  longestStreak: 0,
+  streakFreezes: 0,
+  lastActiveDate: dateKey(),
+  solvedExercises: {},
+  unlockedBadgeIds: [],
+  starredProjectIds: [],
+  totalXpEarned: 0,
+  spentXp: 0,
+  weeklyXp: 0,
+  softwareEngineeringProgress: EMPTY_SOFTWARE_ENGINEERING_PROGRESS,
+});
 
 // Every tab is rendered by its own HTML document, so this type now lives with
 // the page routes. Re-exported here so existing imports keep working.
@@ -62,6 +140,7 @@ interface AppContextType {
   useStreakFreeze: () => boolean;
   buyStreakFreeze: (xpCost: number) => boolean;
   updateUserProfile: (updates: Partial<UserProfile>) => void;
+  updateSoftwareEngineeringProgress: (updates: Partial<SoftwareEngineeringProgress>) => void;
   badgeNotification: Badge | null;
   dismissBadgeNotification: () => void;
   levelUpNotification: number | null;
@@ -215,17 +294,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const convexData = useConvexData();
   // Load initial state with localStorage support
   const [user, setUser] = useState<UserProfile>(() => {
+    if (convexData?.enabled) return createNewUser();
     try {
       const saved = localStorage.getItem('devpulse_user_profile');
       if (saved) {
         const parsed = JSON.parse(saved);
         // Ensure new fields exist and level/league/streak are consistent
-        return normalizeUser({ ...INITIAL_USER, ...parsed }, dateKey());
+        return normalizeUser(
+          {
+            ...INITIAL_USER,
+            ...parsed,
+            softwareEngineeringProgress:
+              parsed.softwareEngineeringProgress ?? readLegacySoftwareEngineeringProgress(),
+          },
+          dateKey()
+        );
       }
     } catch {
       // Fallback
     }
-    return normalizeUser(INITIAL_USER, dateKey());
+    return normalizeUser(
+      {
+        ...INITIAL_USER,
+        softwareEngineeringProgress: readLegacySoftwareEngineeringProgress(),
+      },
+      dateKey()
+    );
   });
 
   // Always read/write the latest user through a ref so several updates in one
@@ -626,6 +720,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     commitUser({ ...userRef.current, ...updates });
   };
 
+  const updateSoftwareEngineeringProgress = (
+    updates: Partial<SoftwareEngineeringProgress>
+  ) => {
+    const current =
+      userRef.current.softwareEngineeringProgress ?? EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
+    commitUser({
+      ...userRef.current,
+      softwareEngineeringProgress: { ...current, ...updates },
+    });
+  };
+
   // Forum actions
   const createForumPost = (
     postData: Omit<
@@ -789,6 +894,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         useStreakFreeze,
         buyStreakFreeze,
         updateUserProfile,
+        updateSoftwareEngineeringProgress,
         badgeNotification,
         dismissBadgeNotification,
         levelUpNotification,
