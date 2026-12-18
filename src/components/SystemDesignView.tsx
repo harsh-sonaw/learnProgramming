@@ -217,29 +217,22 @@ export const SystemDesignView: React.FC = () => {
           </div>
 
           <Section title="Subtopics & Study Links" className="mt-8">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <ul className="space-y-2 border-l border-slate-800 pl-4">
               {activeTopic.subtopics.map((subtopic, index) => (
-                <a
-                  key={subtopic.title}
-                  href={subtopic.youtubeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition-colors hover:border-cyan-500/50"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-cyan-500/10 font-mono text-[10px] text-cyan-300">
-                      {index + 1}
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-100 group-hover:text-cyan-300">{subtopic.title}</h3>
-                      <span className="mt-2 inline-flex items-center gap-1 text-[11px] text-slate-400">
-                        Watch at timestamp <ExternalLink className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </div>
-                </a>
+                <li key={subtopic.title} className="flex items-start gap-2 text-sm text-slate-300">
+                  <span className="w-5 shrink-0 font-mono text-xs text-slate-500">{index + 1}.</span>
+                  <a
+                    href={subtopic.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-start gap-1.5 hover:text-cyan-300"
+                  >
+                    {subtopic.title}
+                    <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </Section>
 
           <div className="mt-8 flex items-center justify-between border-t border-slate-800 pt-5">
@@ -275,30 +268,43 @@ export const SystemDesignView: React.FC = () => {
               className="min-h-10 w-full rounded-md border border-slate-800 bg-slate-900/80 pl-9 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y divide-slate-800">
             {filteredTopics.map(topic => (
-              <button
-                key={topic.id}
-                type="button"
-                onClick={() => openTopic(topic.id)}
-                className="group flex min-h-32 flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-left transition-all hover:-translate-y-1 hover:border-emerald-500/50 hover:bg-slate-900"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
+              <section key={topic.id} className="py-5 first:pt-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openTopic(topic.id)}
+                    className="group flex items-center gap-2 text-left text-sm font-semibold text-slate-100 hover:text-emerald-300"
+                    aria-label={`Open ${topic.title} video and details`}
+                  >
                     <span className="font-mono text-[10px] text-slate-500">#{String(topic.number).padStart(2, '0')}</span>
-                    {masteredLessons[topic.id] && (
-                      <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
-                        Mastered
-                      </span>
-                    )}
-                  </div>
-                  <span className="mt-2 block text-sm font-semibold text-slate-100 group-hover:text-emerald-300">{topic.title}</span>
-                  <span className="mt-1 block line-clamp-2 text-[11px] leading-4 text-slate-400">{topic.subtopics.map(subtopic => subtopic.title).join(' • ')}</span>
+                    <span>{topic.title}</span>
+                    <ChevronRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  </button>
+                  {masteredLessons[topic.id] && (
+                    <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                      Mastered
+                    </span>
+                  )}
                 </div>
-                <span className="mt-3 flex items-center gap-1 border-t border-slate-800 pt-2.5 text-[10px] font-semibold text-emerald-400">
-                  Watch & Study <ChevronRight className="h-3 w-3" />
-                </span>
-              </button>
+                <ul className="mt-3 space-y-2 border-l border-slate-800 pl-4 sm:ml-5">
+                  {topic.subtopics.map((subtopic, index) => (
+                    <li key={subtopic.title} className="flex items-start gap-2 text-xs leading-5 text-slate-400">
+                      <span className="w-4 shrink-0 font-mono text-[10px] text-slate-600">{index + 1}.</span>
+                      <a
+                        href={subtopic.youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-start gap-1.5 hover:text-cyan-300"
+                      >
+                        {subtopic.title}
+                        <ExternalLink className="mt-1 h-3 w-3 shrink-0 text-slate-600" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
         </section>
