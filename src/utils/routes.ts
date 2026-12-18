@@ -58,13 +58,11 @@ export const PAGE_SECTION: Record<NavigationTab, string> = {
 };
 
 /** Top navigation, in display order. */
-export const NAV_ITEMS = ['LearnProgramming', 'Software Engineering', 'Practice', 'Compete', 'Community', 'Profile'] as const;
+export const NAV_ITEMS = ['LearnProgramming', 'Software Engineering', 'Community', 'Profile'] as const;
 
 export const SECTION_HOME: Record<(typeof NAV_ITEMS)[number], string> = {
   LearnProgramming: '/',
   'Software Engineering': '/software-engineering',
-  Practice: '/playground',
-  Compete: '/leaderboard',
   Community: '/community',
   Profile: '/profile',
 };

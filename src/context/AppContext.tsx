@@ -405,9 +405,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (JSON.stringify(profile) !== JSON.stringify(userRef.current)) commitUser(profile);
     }
     if (!previousSnapshot || previousSnapshot.forumPosts !== nextSnapshot.forumPosts) {
-      setForumPosts(current =>
-        JSON.stringify(current) === nextSnapshot.forumPosts ? current : remote.forumPosts!
-      );
+      let forumResetPending = false;
+      try {
+        forumResetPending = !localStorage.getItem('devpulse_forum_reset_v1');
+      } catch {}
+      if (forumResetPending) {
+        try {
+          localStorage.setItem('devpulse_forum_reset_v1', '1');
+        } catch {}
+        setForumPosts([]);
+        void convexData.saveForumPosts([]).catch(() => {});
+      } else {
+        setForumPosts(current =>
+          JSON.stringify(current) === nextSnapshot.forumPosts ? current : remote.forumPosts!
+        );
+      }
     }
     if (!previousSnapshot || previousSnapshot.sandboxCode !== nextSnapshot.sandboxCode) {
       setSandboxCodeState(current =>

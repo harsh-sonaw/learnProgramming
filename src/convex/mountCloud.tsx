@@ -35,7 +35,7 @@ class CloudSyncErrorBoundary extends Component<
  * isolated progress across devices.
  */
 export const mountCloud = (container: HTMLElement, convexUrl: string): void => {
-  const client = new ConvexReactClient(convexUrl);
+  const client = new ConvexReactClient(convexUrl, { unsavedChangesWarning: false });
   createRoot(container).render(
     <ConvexProvider client={client}>
       <ConvexAuthProvider

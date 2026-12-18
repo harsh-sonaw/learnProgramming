@@ -75,29 +75,23 @@ export const GoogleAuthButton: React.FC = () => {
     );
   }
 
-  if (user === null || user === undefined) {
-    return (
-      <span className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-500">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        <span className="hidden sm:inline">Loading account…</span>
-      </span>
-    );
-  }
+  const name = user?.name ?? user?.email ?? 'Account';
+  const image = user?.image;
 
   return (
     <span
       className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 py-1 pl-1 pr-1.5"
-      title={user.email ?? ''}
+      title={user?.email ?? ''}
     >
-      {user.image ? (
-        <img src={user.image} alt="" className="h-6 w-6 rounded-full object-cover" referrerPolicy="no-referrer" />
+      {image ? (
+        <img src={image} alt="" className="h-6 w-6 rounded-full object-cover" referrerPolicy="no-referrer" />
       ) : (
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-300 border border-emerald-500/30">
-          {(user.name ?? 'G').charAt(0).toUpperCase()}
+          {name.charAt(0).toUpperCase()}
         </span>
       )}
       <span className="hidden max-w-[10rem] truncate text-xs font-medium text-slate-200 sm:inline">
-        {user.name ?? user.email ?? 'Signed in'}
+        {name}
       </span>
       <button
         type="button"

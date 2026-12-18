@@ -1,6 +1,6 @@
-import { mutation, query } from './_generated/server';
-import { getAuthUserId } from '@convex-dev/auth/server';
-import { v } from 'convex/values';
+import { mutation, query } from "./_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
 
 const appDataValidator = v.object({
   profile: v.union(v.any(), v.null()),
@@ -19,16 +19,23 @@ const appDataValidator = v.object({
 export const load = query({
   args: {},
   returns: appDataValidator,
-  handler: async ctx => {
+  handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) {
-      return { profile: null, forumPosts: null, sandboxCode: null, sandboxLanguage: null };
+      return {
+        profile: null,
+        forumPosts: null,
+        sandboxCode: null,
+        sandboxLanguage: null,
+      };
     }
     const records = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId))
+      .query("appData")
+      .withIndex("by_user_key", (q) => q.eq("userId", userId))
       .collect();
-    const values = Object.fromEntries(records.map(record => [record.key, record.value]));
+    const values = Object.fromEntries(
+      records.map((record) => [record.key, record.value]),
+    );
     return {
       profile: values.profile ?? null,
       forumPosts: values.forumPosts ?? null,
@@ -50,20 +57,20 @@ export const initialize = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const existing = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId))
+      .query("appData")
+      .withIndex("by_user_key", (q) => q.eq("userId", userId))
       .collect();
-    const existingKeys = new Set(existing.map(record => record.key));
+    const existingKeys = new Set(existing.map((record) => record.key));
     const defaults = [
-      ['profile', initialData.profile],
-      ['forumPosts', initialData.forumPosts],
-      ['sandboxCode', initialData.sandboxCode],
-      ['sandboxLanguage', initialData.sandboxLanguage],
+      ["profile", initialData.profile],
+      ["forumPosts", initialData.forumPosts],
+      ["sandboxCode", initialData.sandboxCode],
+      ["sandboxLanguage", initialData.sandboxLanguage],
     ] as const;
 
     for (const [key, value] of defaults) {
       if (!existingKeys.has(key)) {
-        await ctx.db.insert('appData', { userId, key, value });
+        await ctx.db.insert("appData", { userId, key, value });
       }
     }
 
@@ -78,14 +85,16 @@ export const saveProfile = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const existing = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'profile'))
+      .query("appData")
+      .withIndex("by_user_key", (q) =>
+        q.eq("userId", userId).eq("key", "profile"),
+      )
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { userId, key: 'profile', value });
+      await ctx.db.insert("appData", { userId, key: "profile", value });
     }
 
     return null;
@@ -99,14 +108,16 @@ export const saveForumPosts = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const existing = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'forumPosts'))
+      .query("appData")
+      .withIndex("by_user_key", (q) =>
+        q.eq("userId", userId).eq("key", "forumPosts"),
+      )
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { userId, key: 'forumPosts', value });
+      await ctx.db.insert("appData", { userId, key: "forumPosts", value });
     }
 
     return null;
@@ -120,14 +131,16 @@ export const saveSandboxCode = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const existing = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'sandboxCode'))
+      .query("appData")
+      .withIndex("by_user_key", (q) =>
+        q.eq("userId", userId).eq("key", "sandboxCode"),
+      )
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { userId, key: 'sandboxCode', value });
+      await ctx.db.insert("appData", { userId, key: "sandboxCode", value });
     }
 
     return null;
@@ -141,14 +154,16 @@ export const saveSandboxLanguage = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const existing = await ctx.db
-      .query('appData')
-      .withIndex('by_user_key', q => q.eq('userId', userId).eq('key', 'sandboxLanguage'))
+      .query("appData")
+      .withIndex("by_user_key", (q) =>
+        q.eq("userId", userId).eq("key", "sandboxLanguage"),
+      )
       .unique();
 
     if (existing) {
       await ctx.db.patch(existing._id, { value });
     } else {
-      await ctx.db.insert('appData', { userId, key: 'sandboxLanguage', value });
+      await ctx.db.insert("appData", { userId, key: "sandboxLanguage", value });
     }
 
     return null;

@@ -13,3 +13,4 @@ coverage/
 .claude/
 .wrangler/
 cloudflare-*.png
+*.xlsx
