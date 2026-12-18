@@ -7,6 +7,7 @@ import {defineConfig} from 'vite';
 const PAGES = [
   'index',
   'software-engineering',
+  'system-design',
   'workspace',
   'daily-challenge',
   'playground',

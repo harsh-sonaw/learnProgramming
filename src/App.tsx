@@ -4,6 +4,7 @@ import type { NavigationTab } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { TracksView } from './components/TracksView';
 import { SoftwareEngineeringView } from './components/SoftwareEngineeringView';
+import { SystemDesignView } from './components/SystemDesignView';
 import { CodingWorkspace } from './components/CodingWorkspace';
 import { DailyChallengeView } from './components/DailyChallengeView';
 import { CodeSandboxView } from './components/CodeSandboxView';
@@ -22,6 +23,7 @@ import { NotificationModals } from './components/NotificationModals';
 const PAGE_VIEWS: Record<NavigationTab, React.ComponentType> = {
   tracks: TracksView,
   softwareEngineering: SoftwareEngineeringView,
+  systemDesign: SystemDesignView,
   workspace: CodingWorkspace,
   daily: DailyChallengeView,
   sandbox: CodeSandboxView,
