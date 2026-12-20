@@ -19,6 +19,7 @@ export const EditProfileView: React.FC = () => {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [bio, setBio] = useState(user.bio);
   const [avatarBg, setAvatarBg] = useState(user.avatarBg);
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -26,7 +27,48 @@ export const EditProfileView: React.FC = () => {
     setDisplayName(user.displayName);
     setBio(user.bio);
     setAvatarBg(user.avatarBg);
-  }, [user.displayName, user.bio, user.avatarBg]);
+    setAvatarUrl(user.avatarUrl || '');
+  }, [user.displayName, user.bio, user.avatarBg, user.avatarUrl]);
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 150;
+        const MAX_HEIGHT = 150;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width = Math.round((width * MAX_HEIGHT) / height);
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          setAvatarUrl(compressedDataUrl);
+        }
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -37,6 +79,7 @@ export const EditProfileView: React.FC = () => {
         displayName: displayName.trim() || user.displayName,
         bio: bio.trim(),
         avatarBg,
+        avatarUrl,
       });
       triggerConfetti();
       navigateToTab('profile');
@@ -90,6 +133,37 @@ export const EditProfileView: React.FC = () => {
               onChange={event => setBio(event.target.value)}
               className={`${inputClass} resize-y`}
             />
+          </Field>
+
+          <Field label="Profile Photo" htmlFor="profile-photo" hint="Upload your own profile photo (automatically compressed to save memory).">
+            <div className="flex items-center gap-4">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar preview" className="h-14 w-14 rounded-full object-cover border border-emerald-500/40" />
+              ) : (
+                <div className={`flex h-14 w-14 items-center justify-center rounded-full ${avatarBg} text-white font-bold text-lg`}>
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="flex-1">
+                <input
+                  id="profile-photo"
+                  type="file"
+                  accept="image/*"
+                  disabled={isSaving}
+                  onChange={handleImageUpload}
+                  className="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/15 file:text-emerald-300 hover:file:bg-emerald-500/25 cursor-pointer"
+                />
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setAvatarUrl('')}
+                    className="mt-1 text-[11px] text-rose-400 hover:underline"
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
           </Field>
 
           <fieldset>

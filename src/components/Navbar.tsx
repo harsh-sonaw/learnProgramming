@@ -61,9 +61,13 @@ export const Navbar: React.FC = () => {
             className="ml-1 flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 py-1 pl-1 pr-2.5 transition-colors hover:border-slate-700 hover:bg-slate-900"
             aria-label="Open your profile"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-300 border border-emerald-500/30">
-              {user.displayName.charAt(0).toUpperCase()}
-            </span>
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.displayName} className="h-6 w-6 rounded-full object-cover border border-emerald-500/30" />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-300 border border-emerald-500/30">
+                {user.displayName.charAt(0).toUpperCase()}
+              </span>
+            )}
             <span className="hidden text-xs font-medium text-slate-200 sm:inline">{user.displayName}</span>
           </a>
         </div>

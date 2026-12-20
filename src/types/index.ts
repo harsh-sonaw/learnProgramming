@@ -139,6 +139,7 @@ export interface UserProfile {
   /** Forum posts this user has upvoted (one vote per post). */
   upvotedPostIds?: string[];
   softwareEngineeringProgress?: SoftwareEngineeringProgress;
+  avatarUrl?: string;
 }
 
 export interface SoftwareEngineeringProgress {

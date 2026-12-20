@@ -24,7 +24,7 @@ export const Page: React.FC<{
 
 export const PageHeader: React.FC<{
   eyebrow?: string;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   actions?: React.ReactNode;
 }> = ({ eyebrow, title, description, actions }) => (

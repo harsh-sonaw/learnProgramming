@@ -21,7 +21,18 @@ export const ProfileView: React.FC = () => {
     <Page>
       <PageHeader
         eyebrow="Profile"
-        title={user.displayName}
+        title={
+          <div className="flex items-center gap-3">
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.displayName} className="h-12 w-12 rounded-full object-cover border-2 border-emerald-500/40 shadow-md" />
+            ) : (
+              <div className={`flex h-12 w-12 items-center justify-center rounded-full ${user.avatarBg || 'bg-emerald-600'} text-lg font-bold text-white shadow-md`}>
+                {user.displayName.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <span>{user.displayName}</span>
+          </div>
+        }
         description={user.bio || `@${user.username} · joined ${user.joinedDate}`}
         actions={
           <ButtonLink href={TAB_PAGES.profileEdit} variant="secondary" size="sm">
