@@ -158,3 +158,29 @@ export const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: stri
     {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
   </div>
 );
+
+export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div className={`animate-pulse rounded-md bg-slate-800/80 ${className}`} aria-hidden="true" />
+);
+
+export const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div className={`rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 shadow-sm space-y-3 ${className}`} aria-hidden="true">
+    <div className="flex items-center gap-3">
+      <Skeleton className="h-10 w-10 rounded-xl" />
+      <div className="space-y-2 flex-1">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-3 w-1/2" />
+      </div>
+    </div>
+    <Skeleton className="h-3 w-full" />
+    <Skeleton className="h-3 w-4/5" />
+  </div>
+);
+
+export const SkeletonList: React.FC<{ count?: number }> = ({ count = 3 }) => (
+  <div className="space-y-3" aria-hidden="true">
+    {Array.from({ length: count }, (_, i) => (
+      <SkeletonCard key={i} className="h-20" />
+    ))}
+  </div>
+);
