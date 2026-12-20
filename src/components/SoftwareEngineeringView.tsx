@@ -252,7 +252,7 @@ export const SoftwareEngineeringView: React.FC = () => {
   };
 
   const handleSelectChapterOption = (qId: string, optId: string) => {
-    if (quizSubmittedMap[activeTopicId || ''] && passedChapters[activeTopicId || '']) return;
+    if (quizSubmittedMap[activeTopicId || ''] || passedChapters[activeTopicId || ''] || selectedQuizAnswers[qId]) return;
     setSelectedQuizAnswers(prev => ({ ...prev, [qId]: optId }));
   };
 
@@ -1158,7 +1158,7 @@ export const SoftwareEngineeringView: React.FC = () => {
                               <button
                                 key={opt.id}
                                 type="button"
-                                disabled={isSubmitted}
+                                disabled={isSubmitted || Boolean(selectedOpt)}
                                 onClick={() => handleSelectChapterOption(qItem.id, opt.id)}
                                 className={`w-full rounded-xl border p-3.5 text-left text-xs transition-all flex items-start gap-3 ${optStyle}`}
                               >
