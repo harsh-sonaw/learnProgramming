@@ -11,6 +11,7 @@ import { GoogleAuthButton } from './GoogleAuthButton';
 export const Navbar: React.FC = () => {
   const { user, activeTab, theme, toggleTheme } = useApp();
   const section = PAGE_SECTION[activeTab];
+  const [showAppModal, setShowAppModal] = React.useState(false);
 
   return (
     <header className="liquid-navbar sticky top-0 z-40 transition-all">
@@ -37,16 +38,16 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          <a
-            href="/DevPulse.apk"
-            download="DevPulse.apk"
-            className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 shadow-sm"
+          <button
+            type="button"
+            onClick={() => setShowAppModal(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 shadow-sm cursor-pointer"
             aria-label="Download Android App APK"
             title="Download Android App APK"
           >
             <Smartphone className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             <span className="hidden sm:inline">Get App (APK)</span>
-          </a>
+          </button>
           <a
             href={TAB_PAGES.streak}
             className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
@@ -95,6 +96,49 @@ export const Navbar: React.FC = () => {
           );
         })}
       </nav>
+
+      {showAppModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl text-slate-100">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Smartphone className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-base font-bold text-white">DevPulse Android App & APK</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAppModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mt-4 space-y-3 text-xs leading-5 text-slate-300">
+              <p>
+                DevPulse is fully integrated with <strong className="text-white">Capacitor</strong> for native Android and desktop performance.
+              </p>
+              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-emerald-300">
+                # Build release APK:<br/>
+                npm run build<br/>
+                npx cap sync android<br/>
+                cd android && ./gradlew assembleDebug
+              </div>
+              <p>
+                Alternatively, install instantly as a Progressive Web App (PWA) by tapping <strong className="text-white">"Add to Home Screen"</strong> in your mobile browser settings.
+              </p>
+            </div>
+            <div className="mt-6 flex justify-end gap-2 border-t border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => setShowAppModal(false)}
+                className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 shadow-sm"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
