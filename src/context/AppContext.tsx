@@ -297,9 +297,12 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const convexData = useConvexData();
   const [profileReady, setProfileReady] = useState(!convexData?.enabled);
-  // Load initial state with localStorage support
+  // Load initial state with localStorage support. LocalStorage is the source of
+  // truth for progress on this device and is read regardless of whether Convex
+  // cloud sync is enabled, so chapter/quiz progress survives reloads. When
+  // Convex is enabled and there is no local profile yet, start fresh and let the
+  // cloud populate it.
   const [user, setUser] = useState<UserProfile>(() => {
-    if (convexData?.enabled) return createNewUser();
     try {
       const saved = localStorage.getItem('devpulse_user_profile');
       if (saved) {
@@ -318,6 +321,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // Fallback
     }
+    if (convexData?.enabled) return createNewUser();
     return normalizeUser(
       {
         ...INITIAL_USER,
@@ -500,8 +504,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const remoteProfile = normalizeUser(remote.profile, dateKey());
+    const remoteSeProgress = remoteProfile.softwareEngineeringProgress || EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
+    const localSeProgress = userRef.current.softwareEngineeringProgress || EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
+
+    const mergedSeProgress: SoftwareEngineeringProgress = {
+      masteredLessons: { ...remoteSeProgress.masteredLessons, ...localSeProgress.masteredLessons },
+      videoWatchedMap: { ...remoteSeProgress.videoWatchedMap, ...localSeProgress.videoWatchedMap },
+      videoProgress: { ...remoteSeProgress.videoProgress, ...localSeProgress.videoProgress },
+      quizAttempts: { ...remoteSeProgress.quizAttempts, ...localSeProgress.quizAttempts },
+      passedChapters: { ...remoteSeProgress.passedChapters, ...localSeProgress.passedChapters },
+      chapterScores: {
+        ...remoteSeProgress.chapterScores,
+        ...Object.fromEntries(
+          Object.entries(localSeProgress.chapterScores).map(([k, v]) => [
+            k,
+            Math.max(v, remoteSeProgress.chapterScores[k] || 0)
+          ])
+        )
+      },
+    };
+
     const profile = {
       ...remoteProfile,
+      softwareEngineeringProgress: mergedSeProgress,
       ...personalizeDefaultProfile(remoteProfile, identity),
     };
     const nextSnapshot = {
@@ -745,10 +770,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateUserProfile = async (updates: Partial<UserProfile>) => {
-    if (convexData?.enabled && !cloudReadyRef.current) {
-      throw new Error('Your account profile is still loading. Please try again in a moment.');
-    }
-
     const nextUser = { ...userRef.current, ...updates };
     try {
       localStorage.setItem('devpulse_user_profile', JSON.stringify(nextUser));
@@ -783,10 +804,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const current =
       userRef.current.softwareEngineeringProgress ?? EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
-    commitUser({
+    const nextProgress = { ...current, ...updates };
+    const nextUser = {
       ...userRef.current,
-      softwareEngineeringProgress: { ...current, ...updates },
-    });
+      softwareEngineeringProgress: nextProgress,
+    };
+    commitUser(nextUser);
+
+    if (convexData?.enabled && cloudReadyRef.current) {
+      void convexData.saveProfile(nextUser).catch((error: unknown) => {
+        setSyncError(error instanceof Error ? error.message : String(error));
+      });
+    }
   };
 
   // Forum actions

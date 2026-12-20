@@ -692,8 +692,30 @@ export const CodingWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-emerald-950/20 px-4 py-2 text-xs font-semibold text-emerald-400 border-b border-emerald-500/20">
-            Next step: {nextStep}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-950/40 px-4 py-2.5 text-xs text-emerald-200">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-emerald-400 animate-pulse" aria-hidden="true" />
+              <div>
+                <span className="font-bold uppercase tracking-wider text-[10px] text-emerald-400 block">AI Learning Assistant</span>
+                <span className="font-medium text-emerald-100">{nextStep}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const userLines = code.split('\n');
+                const solLines = exercise.solutionCode.split('\n');
+                const targetLine = solLines[userLines.length] || solLines.find((l, idx) => userLines[idx]?.trim() !== l.trim()) || '';
+                if (targetLine) {
+                  const updatedCode = code + (code.endsWith('\n') ? '' : '\n') + targetLine;
+                  handleEditorChange(updatedCode);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 hover:text-white transition-all shadow-sm"
+              title="Auto-insert the recommended next line of code"
+            >
+              <span>🪄 Auto-Type Next Line</span>
+            </button>
           </div>
 
           {/* Interactive Code Editor with Line Numbers */}
