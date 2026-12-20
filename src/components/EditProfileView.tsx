@@ -17,6 +17,7 @@ const AVATAR_COLORS = [
 export const EditProfileView: React.FC = () => {
   const { user, profileReady, updateUserProfile, triggerConfetti } = useApp();
   const [displayName, setDisplayName] = useState(user.displayName);
+  const [username, setUsername] = useState(user.username);
   const [bio, setBio] = useState(user.bio);
   const [avatarBg, setAvatarBg] = useState(user.avatarBg);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '');
@@ -25,10 +26,11 @@ export const EditProfileView: React.FC = () => {
 
   useEffect(() => {
     setDisplayName(user.displayName);
+    setUsername(user.username);
     setBio(user.bio);
     setAvatarBg(user.avatarBg);
     setAvatarUrl(user.avatarUrl || '');
-  }, [user.displayName, user.bio, user.avatarBg, user.avatarUrl]);
+  }, [user.displayName, user.username, user.bio, user.avatarBg, user.avatarUrl]);
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -77,6 +79,7 @@ export const EditProfileView: React.FC = () => {
     try {
       await updateUserProfile({
         displayName: displayName.trim() || user.displayName,
+        username: username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || user.username,
         bio: bio.trim(),
         avatarBg,
         avatarUrl,
@@ -112,6 +115,18 @@ export const EditProfileView: React.FC = () => {
               Profile was not saved: {saveError}
             </p>
           )}
+          <Field label="Username" htmlFor="username" hint="Unique handle (alphanumeric and underscores only).">
+            <input
+              id="username"
+              type="text"
+              required
+              disabled={isSaving}
+              value={username}
+              onChange={event => setUsername(event.target.value)}
+              className={inputClass}
+            />
+          </Field>
+
           <Field label="Display name" htmlFor="display-name">
             <input
               id="display-name"
