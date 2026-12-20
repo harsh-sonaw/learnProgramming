@@ -178,20 +178,17 @@ export const CodingWorkspace: React.FC = () => {
   };
 
   const generateHint = (userCode: string, solutionCode: string): string => {
-    const userLines = userCode.split('\n');
+    const userLines = userCode.split('\n').map(l => l.trim());
     const solLines = solutionCode.split('\n');
     
-    for (let i = 0; i < userLines.length; i++) {
-      if (userLines[i].trim() !== solLines[i]?.trim()) {
-        return `Try: ${solLines[i]?.trim() || "Complete the code"}`;
+    for (let i = 0; i < solLines.length; i++) {
+      const solTrim = solLines[i].trim();
+      if (!solTrim) continue;
+      if (!userLines.includes(solTrim)) {
+        return `Type: ${solLines[i].trim()}`;
       }
     }
-    
-    if (userLines.length < solLines.length) {
-      return `Next: ${solLines[userLines.length].trim()}`;
-    }
-    
-    return "Keep going! You're on the right track.";
+    return "All solution lines present! Run tests or submit.";
   };
 
   const handleEditorChange = (val: string) => {
@@ -703,9 +700,20 @@ export const CodingWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                const userLines = code.split('\n');
+                const userLines = code.split('\n').map(l => l.trim());
                 const solLines = exercise.solutionCode.split('\n');
-                const targetLine = solLines[userLines.length] || solLines.find((l, idx) => userLines[idx]?.trim() !== l.trim()) || '';
+                let targetLine = '';
+                for (let i = 0; i < solLines.length; i++) {
+                  const solTrim = solLines[i].trim();
+                  if (!solTrim) continue;
+                  if (!userLines.includes(solTrim)) {
+                    targetLine = solLines[i];
+                    break;
+                  }
+                }
+                if (!targetLine) {
+                  targetLine = solLines[userLines.length] || solLines[solLines.length - 1] || '';
+                }
                 if (targetLine) {
                   const updatedCode = code + (code.endsWith('\n') ? '' : '\n') + targetLine;
                   handleEditorChange(updatedCode);
