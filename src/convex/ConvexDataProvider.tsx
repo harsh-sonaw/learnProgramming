@@ -27,7 +27,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
   const loadData = useCallback(async () => {
     setLoadError(null);
     try {
-      const loaded = await loadAction({});
+      const loaded = await loadAction({ userId: identity?._id });
       setData(loaded);
       return loaded;
     } catch (error) {
@@ -36,7 +36,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
       setLoadError(message);
       throw error;
     }
-  }, [loadAction]);
+  }, [loadAction, identity?._id]);
 
   useEffect(() => {
     if (identity === undefined) return;
@@ -53,7 +53,7 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
     let active = true;
     setData(undefined);
     setLoadError(null);
-    void loadAction({}).then(
+    void loadAction({ userId: identity?._id }).then(
       loaded => {
         if (active) setData(loaded);
       },
@@ -78,17 +78,18 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
       loadError,
       reloadData: () => setLoadRevision(revision => revision + 1),
       initialize: async initialData => {
-        await initializeAction(initialData);
+        await initializeAction({ userId: identity?._id, ...initialData });
         await loadData();
         return null;
       },
-      saveProfile: (profile: UserProfile) => saveProfileAction({ value: profile }),
+      saveProfile: (profile: UserProfile) =>
+        saveProfileAction({ userId: identity?._id, value: profile }),
       saveForumPosts: (forumPosts: ForumPost[]) =>
-        saveForumPostsAction({ value: forumPosts }),
+        saveForumPostsAction({ userId: identity?._id, value: forumPosts }),
       saveSandboxCode: (sandboxCode: SandboxCode) =>
-        saveSandboxCodeAction({ value: sandboxCode }),
+        saveSandboxCodeAction({ userId: identity?._id, value: sandboxCode }),
       saveSandboxLanguage: (sandboxLanguage: LanguageId) =>
-        saveSandboxLanguageAction({ value: sandboxLanguage }),
+        saveSandboxLanguageAction({ userId: identity?._id, value: sandboxLanguage }),
     }),
     [
       data,

@@ -26,13 +26,17 @@ const serializeValue = (value: unknown): string => {
   return serialized;
 };
 
-const getCurrentUserId = async (ctx: ActionCtx): Promise<Id<"users"> | null> => {
+const getCurrentUserId = async (
+  ctx: ActionCtx,
+  explicitUserId?: Id<"users">,
+): Promise<Id<"users"> | null> => {
+  if (explicitUserId) return explicitUserId;
   const user: {
     _id: Id<"users">;
     name?: string;
     email?: string;
     image?: string;
-  } | null = await ctx.runQuery(api.auth.currentUser, {});
+  } | null = await ctx.runQuery(api.auth.currentUser, {}).catch(() => null);
   return user?._id ?? null;
 };
 
@@ -51,10 +55,10 @@ const saveValue = async (
 };
 
 export const load = action({
-  args: {},
+  args: { userId: v.optional(v.id("users")) },
   returns: appDataValidator,
-  handler: async (ctx) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId === null) return emptyAppData;
 
     const sql = getNeonSql();
@@ -105,14 +109,15 @@ export const load = action({
 
 export const initialize = action({
   args: {
+    userId: v.optional(v.id("users")),
     profile: v.any(),
     forumPosts: v.any(),
     sandboxCode: v.any(),
     sandboxLanguage: v.any(),
   },
   returns: v.null(),
-  handler: async (ctx, initialData) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId, ...initialData }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId === null) return null;
 
     const sql = getNeonSql();
@@ -144,40 +149,40 @@ export const initialize = action({
 });
 
 export const saveProfile = action({
-  args: { value: v.any() },
+  args: { userId: v.optional(v.id("users")), value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { value }) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId, value }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId !== null) await saveValue(userId, "profile", value);
     return null;
   },
 });
 
 export const saveForumPosts = action({
-  args: { value: v.any() },
+  args: { userId: v.optional(v.id("users")), value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { value }) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId, value }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId !== null) await saveValue(userId, "forumPosts", value);
     return null;
   },
 });
 
 export const saveSandboxCode = action({
-  args: { value: v.any() },
+  args: { userId: v.optional(v.id("users")), value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { value }) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId, value }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId !== null) await saveValue(userId, "sandboxCode", value);
     return null;
   },
 });
 
 export const saveSandboxLanguage = action({
-  args: { value: v.any() },
+  args: { userId: v.optional(v.id("users")), value: v.any() },
   returns: v.null(),
-  handler: async (ctx, { value }) => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, { userId: explicitUserId, value }) => {
+    const userId = await getCurrentUserId(ctx, explicitUserId);
     if (userId !== null) await saveValue(userId, "sandboxLanguage", value);
     return null;
   },

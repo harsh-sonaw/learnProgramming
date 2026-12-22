@@ -513,21 +513,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const remoteSeProgress = remoteProfile.softwareEngineeringProgress || EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
     const localSeProgress = userRef.current.softwareEngineeringProgress || EMPTY_SOFTWARE_ENGINEERING_PROGRESS;
 
+    const mergeBoolMap = (a: Record<string, boolean>, b: Record<string, boolean>): Record<string, boolean> => {
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      const result: Record<string, boolean> = {};
+      for (const k of keys) {
+        result[k] = Boolean(a[k] || b[k]);
+      }
+      return result;
+    };
+
+    const mergeNumberMap = (
+      a: Record<string, number>,
+      b: Record<string, number>,
+      combine: (x: number, y: number) => number
+    ): Record<string, number> => {
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      const result: Record<string, number> = {};
+      for (const k of keys) {
+        const valA = a[k] ?? 0;
+        const valB = b[k] ?? 0;
+        result[k] = combine(valA, valB);
+      }
+      return result;
+    };
+
     const mergedSeProgress: SoftwareEngineeringProgress = {
-      masteredLessons: { ...remoteSeProgress.masteredLessons, ...localSeProgress.masteredLessons },
-      videoWatchedMap: { ...remoteSeProgress.videoWatchedMap, ...localSeProgress.videoWatchedMap },
-      videoProgress: { ...remoteSeProgress.videoProgress, ...localSeProgress.videoProgress },
-      quizAttempts: { ...remoteSeProgress.quizAttempts, ...localSeProgress.quizAttempts },
-      passedChapters: { ...remoteSeProgress.passedChapters, ...localSeProgress.passedChapters },
-      chapterScores: {
-        ...remoteSeProgress.chapterScores,
-        ...Object.fromEntries(
-          Object.entries(localSeProgress.chapterScores).map(([k, v]) => [
-            k,
-            Math.max(v, remoteSeProgress.chapterScores[k] || 0)
-          ])
-        )
-      },
+      masteredLessons: mergeBoolMap(remoteSeProgress.masteredLessons, localSeProgress.masteredLessons),
+      videoWatchedMap: mergeBoolMap(remoteSeProgress.videoWatchedMap, localSeProgress.videoWatchedMap),
+      videoProgress: mergeNumberMap(remoteSeProgress.videoProgress, localSeProgress.videoProgress, Math.max),
+      quizAttempts: mergeNumberMap(remoteSeProgress.quizAttempts, localSeProgress.quizAttempts, Math.max),
+      passedChapters: mergeBoolMap(remoteSeProgress.passedChapters, localSeProgress.passedChapters),
+      chapterScores: mergeNumberMap(remoteSeProgress.chapterScores, localSeProgress.chapterScores, Math.max),
     };
 
     const mergedSolvedExercises = {
@@ -535,10 +551,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...(userRef.current.solvedExercises || {}),
     };
 
+    const mergedTotalXp = Math.max(
+      remoteProfile.totalXpEarned ?? remoteProfile.currentXp ?? 0,
+      userRef.current.totalXpEarned ?? userRef.current.currentXp ?? 0
+    );
+    const mergedStreak = Math.max(remoteProfile.streak ?? 0, userRef.current.streak ?? 0);
+    const mergedLongestStreak = Math.max(remoteProfile.longestStreak ?? 0, userRef.current.longestStreak ?? 0);
+    const mergedBadges = Array.from(new Set([
+      ...(remoteProfile.unlockedBadgeIds || []),
+      ...(userRef.current.unlockedBadgeIds || [])
+    ]));
+
     const profile = {
       ...remoteProfile,
+      totalXpEarned: mergedTotalXp,
+      currentXp: mergedTotalXp,
+      streak: mergedStreak,
+      longestStreak: mergedLongestStreak,
+      unlockedBadgeIds: mergedBadges,
       solvedExercises: mergedSolvedExercises,
       softwareEngineeringProgress: mergedSeProgress,
+      avatarUrl: remoteProfile.avatarUrl || userRef.current.avatarUrl,
       ...personalizeDefaultProfile(remoteProfile, identity),
     };
     const nextSnapshot = {
