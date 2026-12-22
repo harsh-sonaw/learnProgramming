@@ -16,6 +16,27 @@ export const createUser = internalMutation({
   },
   returns: v.id("users"),
   handler: async (ctx, args) => {
+    const email = args.method.profile.email;
+    if (email) {
+      const existing = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .unique();
+      if (existing) {
+        const { name, picture, emailVerified } = args.method.profile;
+        const patch: Record<string, any> = {};
+        if (name !== undefined && existing.name !== name) patch.name = name;
+        if (picture !== undefined && existing.image !== picture) patch.image = picture;
+        if (emailVerified && !existing.emailVerificationTime) {
+          patch.emailVerificationTime = Date.now();
+        }
+        if (Object.keys(patch).length > 0) {
+          await ctx.db.patch(existing._id, patch);
+        }
+        return existing._id;
+      }
+    }
+
     return await ctx.db.insert("users", {
       name: args.method.profile.name,
       email: args.method.profile.email,
