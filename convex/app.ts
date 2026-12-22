@@ -56,6 +56,15 @@ export const initialize = mutation({
   handler: async (ctx, initialData) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
+
+    const unassigned = await ctx.db
+      .query("appData")
+      .filter((q) => q.eq(q.field("userId"), undefined))
+      .collect();
+    for (const record of unassigned) {
+      await ctx.db.patch(record._id, { userId });
+    }
+
     const existing = await ctx.db
       .query("appData")
       .withIndex("by_user_key", (q) => q.eq("userId", userId))
@@ -84,6 +93,15 @@ export const saveProfile = mutation({
   handler: async (ctx, { value }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
+
+    const unassigned = await ctx.db
+      .query("appData")
+      .filter((q) => q.eq(q.field("userId"), undefined))
+      .collect();
+    for (const record of unassigned) {
+      await ctx.db.patch(record._id, { userId });
+    }
+
     const existing = await ctx.db
       .query("appData")
       .withIndex("by_user_key", (q) =>
@@ -95,6 +113,22 @@ export const saveProfile = mutation({
       await ctx.db.patch(existing._id, { value });
     } else {
       await ctx.db.insert("appData", { userId, key: "profile", value });
+    }
+
+    if (value && typeof value === "object") {
+      const userDoc = await ctx.db.get("users", userId);
+      if (userDoc) {
+        const userPatch: Record<string, any> = {};
+        if (value.displayName && userDoc.name !== value.displayName) {
+          userPatch.name = value.displayName;
+        }
+        if (value.avatarUrl !== undefined && userDoc.image !== value.avatarUrl) {
+          userPatch.image = value.avatarUrl;
+        }
+        if (Object.keys(userPatch).length > 0) {
+          await ctx.db.patch("users", userId, userPatch);
+        }
+      }
     }
 
     return null;

@@ -485,7 +485,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!remote.profile || !remote.forumPosts || !remote.sandboxCode || !remote.sandboxLanguage) {
       if (initializationStartedRef.current) return;
       initializationStartedRef.current = true;
-      const initialProfile = createNewUser();
+      const initialProfile = userRef.current;
       void convexData
         .initialize({
           profile: {
@@ -524,13 +524,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
     };
 
+    const mergedSolvedExercises = {
+      ...(remoteProfile.solvedExercises || {}),
+      ...(userRef.current.solvedExercises || {}),
+    };
+
     const profile = {
       ...remoteProfile,
+      solvedExercises: mergedSolvedExercises,
       softwareEngineeringProgress: mergedSeProgress,
       ...personalizeDefaultProfile(remoteProfile, identity),
     };
     const nextSnapshot = {
-      profile: JSON.stringify(remote.profile),
+      profile: JSON.stringify(profile),
       forumPosts: JSON.stringify(remote.forumPosts),
       sandboxCode: JSON.stringify(remote.sandboxCode),
       sandboxLanguage: JSON.stringify(remote.sandboxLanguage),
