@@ -78,8 +78,8 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     performLoad();
 
-    // Poll every 3 seconds for real-time multi-browser synchronization
-    const interval = setInterval(performLoad, 3000);
+    // Poll every 1 second for ultra-fast multi-browser synchronization
+    const interval = setInterval(performLoad, 1000);
 
     // Refresh instantly when window regains focus or becomes visible
     const handleVisibilityOrFocus = () => {
@@ -110,14 +110,26 @@ export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
         await loadData();
         return null;
       },
-      saveProfile: (profile: UserProfile) =>
-        saveProfileAction({ userId: identity?._id, value: profile }),
-      saveForumPosts: (forumPosts: ForumPost[]) =>
-        saveForumPostsAction({ userId: identity?._id, value: forumPosts }),
-      saveSandboxCode: (sandboxCode: SandboxCode) =>
-        saveSandboxCodeAction({ userId: identity?._id, value: sandboxCode }),
-      saveSandboxLanguage: (sandboxLanguage: LanguageId) =>
-        saveSandboxLanguageAction({ userId: identity?._id, value: sandboxLanguage }),
+      saveProfile: async (profile: UserProfile) => {
+        await saveProfileAction({ userId: identity?._id, value: profile });
+        await loadData();
+        return null;
+      },
+      saveForumPosts: async (forumPosts: ForumPost[]) => {
+        await saveForumPostsAction({ userId: identity?._id, value: forumPosts });
+        await loadData();
+        return null;
+      },
+      saveSandboxCode: async (sandboxCode: SandboxCode) => {
+        await saveSandboxCodeAction({ userId: identity?._id, value: sandboxCode });
+        await loadData();
+        return null;
+      },
+      saveSandboxLanguage: async (sandboxLanguage: LanguageId) => {
+        await saveSandboxLanguageAction({ userId: identity?._id, value: sandboxLanguage });
+        await loadData();
+        return null;
+      },
     }),
     [
       data,
