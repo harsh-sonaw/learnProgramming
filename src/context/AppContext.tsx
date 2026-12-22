@@ -478,6 +478,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [sandboxLanguage]);
 
   useEffect(() => {
+    if (convexData?.loadError) {
+      setSyncError(`Could not load cloud data: ${convexData.loadError}`);
+    }
+  }, [convexData?.loadError]);
+
+  useEffect(() => {
     const identity = convexData?.identity;
     if (!convexData?.enabled || !convexData.data || !identity) return;
 
@@ -545,6 +551,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cloudSnapshotRef.current = nextSnapshot;
     cloudReadyRef.current = true;
     setProfileReady(true);
+    setSyncError(null);
 
     if (!previousSnapshot || previousSnapshot.profile !== nextSnapshot.profile) {
       if (JSON.stringify(profile) !== JSON.stringify(userRef.current)) commitUser(profile);
@@ -660,7 +667,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, [sandboxLanguage, convexData, syncRetry]);
 
-  const retryCloudSync = () => setSyncRetry(retry => retry + 1);
+  const retryCloudSync = () => {
+    setSyncRetry(retry => retry + 1);
+    convexData?.reloadData();
+  };
 
   const triggerConfetti = () => {
     try {

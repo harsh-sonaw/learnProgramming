@@ -1,49 +1,105 @@
-import React, { useMemo } from 'react';
-import { useMutation, useQuery } from 'convex/react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAction, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { CloudSync, CloudSyncContext, SandboxCode } from './cloud';
+import { CloudData, CloudSync, CloudSyncContext, SandboxCode } from './cloud';
 import type { UserProfile, ForumPost, LanguageId } from '../types';
 
 /**
- * Convex-backed sync. Only reachable through `mountCloud`, which is imported
- * dynamically and only when VITE_CONVEX_URL is configured.
+ * Neon-backed app-data sync. Convex remains the authentication provider.
  *
- * All data is scoped to the signed-in user server-side (derived from the
- * authenticated session in `convex/app.ts`), so no client-side id is passed.
+ * All records are scoped to the signed-in user inside the Convex actions, so
+ * no client-supplied user id is passed to Neon.
  */
 export const ConvexDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const data = useQuery(api.app.load, {});
+  const [data, setData] = useState<CloudData>();
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadRevision, setLoadRevision] = useState(0);
   const identity = useQuery(api.auth.currentUser, {});
-  const initializeMutation = useMutation(api.app.initialize);
-  const saveProfileMutation = useMutation(api.app.saveProfile);
-  const saveForumPostsMutation = useMutation(api.app.saveForumPosts);
-  const saveSandboxCodeMutation = useMutation(api.app.saveSandboxCode);
-  const saveSandboxLanguageMutation = useMutation(api.app.saveSandboxLanguage);
+  const loadAction = useAction(api.neon.load);
+  const initializeAction = useAction(api.neon.initialize);
+  const saveProfileAction = useAction(api.neon.saveProfile);
+  const saveForumPostsAction = useAction(api.neon.saveForumPosts);
+  const saveSandboxCodeAction = useAction(api.neon.saveSandboxCode);
+  const saveSandboxLanguageAction = useAction(api.neon.saveSandboxLanguage);
+
+  const loadData = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const loaded = await loadAction({});
+      setData(loaded);
+      return loaded;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setData(undefined);
+      setLoadError(message);
+      throw error;
+    }
+  }, [loadAction]);
+
+  useEffect(() => {
+    if (identity === undefined) return;
+    if (identity === null) {
+      setData({
+        profile: null,
+        forumPosts: null,
+        sandboxCode: null,
+        sandboxLanguage: null,
+      });
+      return;
+    }
+
+    let active = true;
+    setData(undefined);
+    setLoadError(null);
+    void loadAction({}).then(
+      loaded => {
+        if (active) setData(loaded);
+      },
+      error => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('Unable to load app data from Neon.', error);
+        setLoadError(message);
+      }
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [identity, loadAction, loadRevision]);
 
   const value = useMemo<CloudSync>(
     () => ({
       enabled: true,
       data,
       identity,
-      initialize: initialData => initializeMutation(initialData),
-      saveProfile: (profile: UserProfile) => saveProfileMutation({ value: profile }),
+      loadError,
+      reloadData: () => setLoadRevision(revision => revision + 1),
+      initialize: async initialData => {
+        await initializeAction(initialData);
+        await loadData();
+        return null;
+      },
+      saveProfile: (profile: UserProfile) => saveProfileAction({ value: profile }),
       saveForumPosts: (forumPosts: ForumPost[]) =>
-        saveForumPostsMutation({ value: forumPosts }),
+        saveForumPostsAction({ value: forumPosts }),
       saveSandboxCode: (sandboxCode: SandboxCode) =>
-        saveSandboxCodeMutation({ value: sandboxCode }),
+        saveSandboxCodeAction({ value: sandboxCode }),
       saveSandboxLanguage: (sandboxLanguage: LanguageId) =>
-        saveSandboxLanguageMutation({ value: sandboxLanguage }),
+        saveSandboxLanguageAction({ value: sandboxLanguage }),
     }),
     [
       data,
       identity,
-      initializeMutation,
-      saveProfileMutation,
-      saveForumPostsMutation,
-      saveSandboxCodeMutation,
-      saveSandboxLanguageMutation,
+      loadError,
+      initializeAction,
+      loadData,
+      saveProfileAction,
+      saveForumPostsAction,
+      saveSandboxCodeAction,
+      saveSandboxLanguageAction,
     ]
   );
 

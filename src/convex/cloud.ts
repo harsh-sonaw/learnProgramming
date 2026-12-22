@@ -36,6 +36,8 @@ export interface CloudSync {
   enabled: boolean;
   data: CloudData | undefined;
   identity: CloudIdentity | null | undefined;
+  loadError: string | null;
+  reloadData: () => void;
   initialize: (data: CloudInitialData) => Promise<null>;
   saveProfile: (value: UserProfile) => Promise<null>;
   saveForumPosts: (value: ForumPost[]) => Promise<null>;

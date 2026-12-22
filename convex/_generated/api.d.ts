@@ -11,6 +11,9 @@
 import type * as app from "../app.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as migration from "../migration.js";
+import type * as neon from "../neon.js";
+import type * as neonDb from "../neonDb.js";
 import type * as users from "../users.js";
 
 import type {
@@ -23,6 +26,9 @@ declare const fullApi: ApiFromModules<{
   app: typeof app;
   auth: typeof auth;
   http: typeof http;
+  migration: typeof migration;
+  neon: typeof neon;
+  neonDb: typeof neonDb;
   users: typeof users;
 }>;
 
